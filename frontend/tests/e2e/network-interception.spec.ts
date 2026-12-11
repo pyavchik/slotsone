@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { stubDemoLogin } from './demoStub';
 
 /**
  * Network Request Interception & API Validation Suite
@@ -51,6 +52,7 @@ import type { Page } from '@playwright/test';
 async function navigateToGame(page: Page) {
   await page.goto('/');
   await expect(page.getByTestId('cv-title')).toBeVisible();
+  await stubDemoLogin(page.context());
   await page.getByTestId('cv-open-slots').first().click();
   await expect(page).toHaveURL(/\/slots/);
   await page.locator('.game-card-title', { hasText: 'Mega Fortune' }).click();
@@ -82,6 +84,7 @@ test.describe('Network — Request Headers', { tag: ['@network', '@regression'] 
     // Navigate to CV, then click through to game — capture the init request
     await page.goto('/');
     await expect(page.getByTestId('cv-title')).toBeVisible();
+    await stubDemoLogin(page.context());
     await page.getByTestId('cv-open-slots').first().click();
     await expect(page).toHaveURL(/\/slots/);
 
@@ -169,6 +172,7 @@ test.describe('Network — Request Headers', { tag: ['@network', '@regression'] 
 
     await page.goto('/');
     await expect(page.getByTestId('cv-title')).toBeVisible();
+    await stubDemoLogin(page.context());
     await page.getByTestId('cv-open-slots').first().click();
     await expect(page).toHaveURL(/\/slots/);
 

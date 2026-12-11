@@ -82,6 +82,11 @@ export async function login(email: string, password: string): Promise<AuthResult
   return authPost('login', { email, password });
 }
 
+/** Create a throwaway demo player on the server and sign in as it. */
+export async function demoLogin(): Promise<AuthResult> {
+  return authPost('demo');
+}
+
 /**
  * Exchange the httpOnly refresh cookie for a fresh access token.
  * The server rotates the cookie on every call (single-use).

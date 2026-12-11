@@ -1,16 +1,21 @@
-import { useState, useEffect, useRef, type FormEvent } from 'react';
+import { useState, useEffect, useRef, useCallback, type FormEvent } from 'react';
 import { useNavigate, useSearchParams, useLocation } from 'react-router-dom';
-import { register, login, refreshAccessToken } from './api';
+import { register, login, demoLogin, refreshAccessToken } from './api';
 import { useGameStore } from './store';
 import './authScreen.css';
 
 type Tab = 'login' | 'register';
 
+/** Only same-site paths: `//host` and absolute URLs would redirect off-site after sign-in. */
+function safeNextPath(next: string | null): string {
+  return next && /^\/(?![/\\])/.test(next) ? next : '/slots';
+}
+
 export function AuthScreen() {
   const navigate = useNavigate();
   const location = useLocation();
   const [searchParams] = useSearchParams();
-  const nextPath = searchParams.get('next') || '/slots';
+  const nextPath = safeNextPath(searchParams.get('next'));
 
   const setToken = useGameStore((s) => s.setToken);
   const [tab, setTab] = useState<Tab>(location.pathname === '/register' ? 'register' : 'login');
@@ -22,15 +27,38 @@ export function AuthScreen() {
   const [silentRefreshing, setSilentRefreshing] = useState(true);
 
   const nextPathRef = useRef(nextPath);
+  const autoDemoRef = useRef(searchParams.get('demo') === '1');
+
+  const startDemo = useCallback(async () => {
+    setError(null);
+    setLoading(true);
+    try {
+      const data = await demoLogin();
+      setToken(data.access_token);
+      navigate(nextPathRef.current, { replace: true });
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Something went wrong');
+    } finally {
+      setLoading(false);
+    }
+  }, [setToken, navigate]);
 
   useEffect(() => {
+    // Reuse an existing session first, so ?demo=1 never replaces a signed-in player.
     refreshAccessToken()
       .then((data) => {
+        autoDemoRef.current = false;
         setToken(data.access_token);
         navigate(nextPathRef.current, { replace: true });
       })
-      .catch(() => setSilentRefreshing(false));
-  }, [setToken, navigate]);
+      .catch(async () => {
+        if (autoDemoRef.current) {
+          autoDemoRef.current = false; // one attempt only
+          await startDemo();
+        }
+        setSilentRefreshing(false);
+      });
+  }, [setToken, navigate, startDemo]);
 
   async function handleSubmit(e: FormEvent) {
     e.preventDefault();
@@ -64,7 +92,7 @@ export function AuthScreen() {
             <h1 className="auth-logo-title">SlotsOne</h1>
             <p className="auth-logo-sub">Demo iGaming Platform</p>
           </div>
-          <p className="auth-silent-checking">Checking session…</p>
+          <p className="auth-silent-checking">{loading ? 'Starting demo…' : 'Checking session…'}</p>
         </div>
       </div>
     );
@@ -158,6 +186,18 @@ export function AuthScreen() {
             {loading ? 'Please wait…' : isRegister ? 'Create Account' : 'Login'}
           </button>
         </form>
+
+        {!isRegister && (
+          <button
+            type="button"
+            className="auth-demo"
+            onClick={startDemo}
+            disabled={loading}
+            data-testid="auth-demo"
+          >
+            Try Demo (1-Click)
+          </button>
+        )}
       </div>
     </div>
   );

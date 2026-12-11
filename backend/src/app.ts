@@ -27,6 +27,10 @@ validateAuthEnvironment();
 
 export const app = express();
 
+// Behind Caddy -> nginx (private Docker network): trust only private-range hops so
+// req.ip resolves to the real client from X-Forwarded-For.
+app.set('trust proxy', 'loopback, linklocal, uniquelocal');
+
 const corsOrigins = (process.env.CORS_ORIGINS ?? '*')
   .split(',')
   .map((origin) => origin.trim())
@@ -114,7 +118,7 @@ app.use(
 // Serve generated images
 app.use('/generated', express.static(join(process.cwd(), 'public', 'generated')));
 
-// POST /api/v1/auth/register, POST /api/v1/auth/login
+// POST /api/v1/auth/register, POST /api/v1/auth/login, POST /api/v1/auth/demo
 app.use('/api/v1/auth', authRoutes);
 
 // POST /api/v1/images/generate

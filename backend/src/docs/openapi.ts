@@ -231,6 +231,34 @@ registry.registerPath({
 
 registry.registerPath({
   method: 'post',
+  path: '/api/v1/auth/demo',
+  tags: ['Auth'],
+  summary: 'Start a one-click demo session',
+  description:
+    'Creates a fresh throwaway player and issues the same token pair as `/register`. ' +
+    'Takes no body. Limited to 10 demo accounts per IP per 15 minutes.',
+  responses: {
+    201: {
+      description: 'Demo account created, JWT issued',
+      content: {
+        'application/json': {
+          schema: AuthResponseRef,
+        },
+      },
+    },
+    429: {
+      description: 'Too many demo sessions from this IP',
+      content: {
+        'application/json': {
+          schema: ErrorResponseRef,
+        },
+      },
+    },
+  },
+});
+
+registry.registerPath({
+  method: 'post',
   path: '/api/v1/auth/refresh',
   tags: ['Auth'],
   summary: 'Silently refresh the access token',
@@ -1156,7 +1184,7 @@ export const openApiSpec = generator.generateDocument({
     description:
       'Slots RGS (Remote Game Server) API.\n\n' +
       '**Auth flow (two-token pattern):**\n' +
-      '1. `POST /api/v1/auth/register` or `/login` — returns a 15-min **access token** in the body; sets a 7-day **refresh token** in an `httpOnly` cookie\n' +
+      '1. `POST /api/v1/auth/register`, `/login` or `/demo` — returns a 15-min **access token** in the body; sets a 7-day **refresh token** in an `httpOnly` cookie\n' +
       '2. Copy `access_token` → click **Authorize** → paste → game endpoints unlock\n' +
       '3. When the access token expires, `POST /api/v1/auth/refresh` silently issues a new pair (token rotation)\n' +
       '4. `POST /api/v1/auth/logout` revokes all refresh tokens and clears the cookie',

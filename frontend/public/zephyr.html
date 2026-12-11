@@ -6,329 +6,85 @@
     <title>Zephyr Portfolio — pyavchikstream.online</title>
     <style>
       *, *::before, *::after { box-sizing: border-box; }
-
       body {
         margin: 0;
         font-family: "Segoe UI", Tahoma, Geneva, Verdana, sans-serif;
         background: linear-gradient(180deg, #0f1118 0%, #0b0d13 100%);
         color: #f8fafc;
         min-height: 100vh;
-        font-size: 14px;
+        font-size: 16px;
+        line-height: 1.6;
       }
-
       .wrap {
-        max-width: 760px;
-        margin: 0 auto;
-        padding: 28px 18px 56px;
-        display: flex;
-        flex-direction: column;
-        gap: 14px;
+        max-width: 820px; margin: 0 auto; padding: 28px 18px 56px;
+        display: flex; flex-direction: column; gap: 16px;
       }
-
       .card {
-        border: 1px solid rgba(255,255,255,0.13);
-        border-radius: 14px;
-        background: rgba(17,20,30,0.78);
-        padding: 22px 24px;
+        border: 1px solid rgba(255,255,255,.13); border-radius: 14px;
+        background: rgba(17,20,30,.78); padding: 22px 24px;
       }
-
-      h1 { margin: 0 0 6px; font-size: 26px; letter-spacing: -.3px; }
-      .subtitle { margin: 0 0 18px; color: #94a3b8; font-size: 13px; }
-      h2 { margin: 0 0 12px; font-size: 16px; color: #f1f5f9; }
-      p  { margin: 0 0 10px; color: #dbe2ec; line-height: 1.55; }
-
+      h1 { margin: 0 0 8px; font-size: 28px; letter-spacing: -.3px; line-height: 1.25; }
+      h2 { margin: 0 0 10px; font-size: 18px; color: #3ee0a9; }
+      p { margin: 0; color: #dbe2ec; }
+      ul { margin: 0; padding-left: 20px; color: #dbe2ec; }
+      li { margin-bottom: 8px; }
+      li:last-child { margin-bottom: 0; }
+      li strong { color: #f8fafc; }
+      a { color: #3ee0a9; }
       .back {
-        display: inline-flex; align-items: center; gap: 6px;
-        font-size: 13px; font-weight: 600; color: #94a3b8;
-        text-decoration: none;
-        border: 1px solid rgba(148,163,184,.3);
-        padding: 6px 12px; border-radius: 8px;
-        background: rgba(15,23,42,.5);
-        width: fit-content;
+        font-size: 15px; font-weight: 600; color: #cbd5e1; text-decoration: none;
+        border: 1px solid rgba(148,163,184,.3); padding: 8px 14px; border-radius: 8px;
+        background: rgba(15,23,42,.5); width: fit-content;
       }
       .back:hover { color: #f8fafc; border-color: rgba(148,163,184,.7); }
-
       .badge {
-        display: inline-block; padding: 3px 9px; border-radius: 6px;
-        font-size: 11px; font-weight: 700; letter-spacing: .04em;
-        background: rgba(62,224,169,.15); color: #3ee0a9;
-        margin-left: 8px; vertical-align: middle;
+        display: inline-block; padding: 3px 9px; border-radius: 6px; font-size: 12px;
+        font-weight: 700; letter-spacing: .04em; background: rgba(62,224,169,.15); color: #3ee0a9;
+        margin-left: 10px; vertical-align: middle;
       }
-
-      .creds {
-        margin: 0 0 18px;
-        padding: 16px 18px;
-        border-radius: 10px;
-        background: rgba(10,12,20,.85);
-        border: 1px solid rgba(148,163,184,.15);
-        font-family: "JetBrains Mono", "Fira Code", "Cascadia Code", monospace;
-        font-size: 13px;
-        line-height: 1.9;
-        color: #cbd5e1;
-      }
-      .creds-row {
-        display: flex; align-items: center; gap: 10px;
-        padding: 4px 0;
-      }
-      .creds .lbl { color: #94a3b8; display: inline-block; min-width: 90px; flex-shrink: 0; }
-      .creds .val { color: #c3e88d; user-select: all; flex: 1; word-break: break-all; }
-      .copy-btn {
-        flex-shrink: 0;
-        padding: 4px 10px;
-        font-size: 11px;
-        font-weight: 700;
-        font-family: "Segoe UI", Tahoma, Geneva, Verdana, sans-serif;
-        letter-spacing: .04em;
-        text-transform: uppercase;
-        color: #94a3b8;
-        background: rgba(15,23,42,.6);
-        border: 1px solid rgba(148,163,184,.25);
-        border-radius: 6px;
-        cursor: pointer;
-        transition: all .15s;
-        min-width: 64px;
-      }
-      .copy-btn:hover {
-        color: #f8fafc;
-        border-color: rgba(148,163,184,.55);
-        background: rgba(15,23,42,.9);
-      }
-      .copy-btn.copied {
-        color: #3ee0a9;
-        border-color: rgba(62,224,169,.5);
-        background: rgba(62,224,169,.1);
-      }
-
-      .creds-row.twofa-row .val {
-        color: #64748b;
-        font-style: italic;
-        font-size: 12px;
-        user-select: none;
-      }
-      .creds-row.twofa-row.active .val {
-        color: #f5d06a;
-        font-style: normal;
-        font-size: 18px;
-        font-weight: 700;
-        letter-spacing: 4px;
-        user-select: all;
-      }
-      .creds-row.twofa-row .copy-btn[disabled] {
-        opacity: .4;
-        cursor: not-allowed;
-      }
-      .twofa-pulse {
-        display: none;
-        width: 8px; height: 8px; border-radius: 50%;
-        background: #f5d06a;
-        flex-shrink: 0;
-        animation: twofa-pulse 1.5s ease-in-out infinite;
-      }
-      .creds-row.twofa-row.active .twofa-pulse { display: inline-block; }
-      @keyframes twofa-pulse {
-        0%, 100% { opacity: 1; transform: scale(1); }
-        50% { opacity: 0.4; transform: scale(1.4); }
-      }
-      .twofa-meta {
-        display: none;
-        font-size: 11px; color: #94a3b8;
-        margin: -2px 0 4px 100px;
-        font-family: "Segoe UI", Tahoma, Geneva, Verdana, sans-serif;
-      }
-      .twofa-meta.visible { display: block; }
-
-      ol { margin: 0 0 18px; padding-left: 22px; color: #dbe2ec; line-height: 1.7; }
-      ol li { margin-bottom: 6px; }
-
-      .open-link {
-        display: inline-flex; align-items: center; gap: 8px;
-        padding: 12px 22px; border-radius: 10px;
-        background: rgba(62,224,169,.14);
-        border: 1px solid rgba(62,224,169,.35);
-        color: #3ee0a9;
-        font-size: 14px; font-weight: 700;
-        text-decoration: none;
-        transition: all .2s;
-      }
-      .open-link:hover {
-        background: rgba(62,224,169,.22);
-        border-color: rgba(62,224,169,.6);
-      }
-
-      .note {
-        margin-top: 14px;
-        font-size: 12px; color: #94a3b8;
-        padding: 10px 14px;
-        border-left: 3px solid rgba(245,208,106,.4);
-        background: rgba(15,23,42,.45);
-        border-radius: 0 8px 8px 0;
-      }
-
-      @media (max-width: 600px) {
-        .wrap { padding: 16px 10px 40px; }
-        .card { padding: 16px 14px; }
-        h1 { font-size: 22px; }
-        .creds { font-size: 12px; }
-      }
+      @media (max-width: 600px) { .wrap { padding: 16px 12px 40px; } .card { padding: 18px 16px; } h1 { font-size: 23px; } }
     </style>
   </head>
   <body>
-    <div class="wrap">
+    <main class="wrap">
       <a class="back" href="/">&larr; Back to CV</a>
 
-      <div class="card">
-        <h1>Zephyr Portfolio<span class="badge">TEST CASES</span></h1>
-        <p class="subtitle">
-          Zephyr Scale workspace inside Atlassian &mdash; structured test cases, test cycles,
-          and execution results for the SCRUM project.
-        </p>
+      <header class="card">
+        <h1>Zephyr Portfolio<span class="badge">TEST MANAGEMENT</span></h1>
+        <p>How I manage tests in Zephyr: structured test cases, organized cycles, recorded execution, and a link back to Jira for every requirement.</p>
+      </header>
 
-        <h2>Test Credentials</h2>
-        <div class="creds">
-          <div class="creds-row">
-            <span class="lbl">URL:</span>
-            <span class="val" data-copy="bestrpricecomua.atlassian.net">bestrpricecomua.atlassian.net</span>
-            <button type="button" class="copy-btn" data-copy-target="bestrpricecomua.atlassian.net">Copy</button>
-          </div>
-          <div class="creds-row">
-            <span class="lbl">Login:</span>
-            <span class="val" data-copy="guest-bestprice@ukr.net">guest-bestprice@ukr.net</span>
-            <button type="button" class="copy-btn" data-copy-target="guest-bestprice@ukr.net">Copy</button>
-          </div>
-          <div class="creds-row">
-            <span class="lbl">Password:</span>
-            <span class="val" data-copy="guestForTest!">guestForTest!</span>
-            <button type="button" class="copy-btn" data-copy-target="guestForTest!">Copy</button>
-          </div>
-          <div class="creds-row twofa-row" id="twofa-row">
-            <span class="lbl">2FA Code:</span>
-            <span class="val" id="twofa-code">Will appear here when Atlassian asks</span>
-            <span class="twofa-pulse" aria-hidden="true"></span>
-            <button type="button" class="copy-btn" id="twofa-copy" disabled>Copy</button>
-          </div>
-          <p id="twofa-meta" class="twofa-meta"></p>
-        </div>
+      <section class="card">
+        <h2>Structured test cases</h2>
+        <ul>
+          <li><strong>Consistent format</strong> &mdash; objective, preconditions, steps, test data and expected result per step</li>
+          <li><strong>Organized</strong> &mdash; folders by feature, with priority and labels for smoke and regression selection</li>
+          <li><strong>Designed, not listed</strong> &mdash; equivalence partitioning, boundary values, decision tables and state transitions</li>
+        </ul>
+      </section>
 
-        <h2>How to Log In</h2>
-        <ol>
-          <li>Click the <strong>Open Zephyr</strong> button below &mdash; it opens the Zephyr Scale test cases view.</li>
-          <li>If you are not signed in, Atlassian will redirect you to the login page. Enter the email above and click <em>Continue</em>.</li>
-          <li>Enter the password above and click <em>Log in</em>.</li>
-          <li>After login the app reloads inside the SCRUM project and Zephyr opens on the test cases tab.</li>
-          <li>If the page lands on the project home, use the left sidebar &rarr; <em>Apps</em> &rarr; <em>Zephyr Scale</em> &rarr; <em>Test Cases</em>.</li>
-        </ol>
+      <section class="card">
+        <h2>Cycles &amp; execution</h2>
+        <ul>
+          <li><strong>Test cycles</strong> &mdash; smoke, regression and release scopes planned as separate cycles</li>
+          <li><strong>Execution</strong> &mdash; pass, fail and blocked results recorded with evidence and linked bugs</li>
+          <li><strong>Automation sync</strong> &mdash; Playwright results from CI reported back to Zephyr</li>
+        </ul>
+      </section>
 
-        <a class="open-link" href="https://bestrpricecomua.atlassian.net/jira/software/projects/SCRUM/apps/3feb7ced-1450-4676-aded-099c99bf534b/2baaeb69-15ac-4955-8eb6-e346aa1567aa#/v2/testCases" target="_blank" rel="noreferrer">
-          Open Zephyr &rarr;
-        </a>
+      <section class="card">
+        <h2>Traceability &amp; AI-assisted authoring</h2>
+        <ul>
+          <li><strong>Jira-linked</strong> &mdash; at Crew Matrix, grew Zephyr cases from 19 to 283 in one day, then to 590 linked to Jira</li>
+          <li><strong>Parallel AI agents</strong> &mdash; agents draft cases from requirements; a second AI reviews, removes duplicates and checks spec coverage</li>
+          <li><strong>Human review</strong> &mdash; I approve what enters the test suite</li>
+        </ul>
+      </section>
 
-        <div class="note">
-          Guest account is read-only and intended for portfolio review.
-          Please do not edit, delete, or execute test cases.
-        </div>
-      </div>
-    </div>
-    <script>
-      async function copyText(text) {
-        try {
-          await navigator.clipboard.writeText(text);
-        } catch {
-          const ta = document.createElement('textarea');
-          ta.value = text;
-          ta.style.position = 'fixed';
-          ta.style.opacity = '0';
-          document.body.appendChild(ta);
-          ta.select();
-          document.execCommand('copy');
-          document.body.removeChild(ta);
-        }
-      }
-
-      function flashCopied(btn) {
-        const original = btn.textContent;
-        btn.textContent = 'Copied';
-        btn.classList.add('copied');
-        setTimeout(() => {
-          btn.textContent = original;
-          btn.classList.remove('copied');
-        }, 1500);
-      }
-
-      document.querySelectorAll('.copy-btn[data-copy-target]').forEach((btn) => {
-        btn.addEventListener('click', async () => {
-          await copyText(btn.getAttribute('data-copy-target') || '');
-          flashCopied(btn);
-        });
-      });
-
-      // ── Atlassian 2FA polling ──────────────────────────────
-      const TWOFA_ENDPOINT = '/api/v1/portfolio/atlassian-2fa';
-      const TWOFA_POLL_MS = 5000;
-      const TWOFA_FRESH_MS = 5 * 60 * 1000;
-
-      const row      = document.getElementById('twofa-row');
-      const codeEl   = document.getElementById('twofa-code');
-      const metaEl   = document.getElementById('twofa-meta');
-      const copyBtn  = document.getElementById('twofa-copy');
-      const placeholderText = codeEl.textContent;
-
-      let currentCode = null;
-      let receivedAtMs = null;
-
-      copyBtn.addEventListener('click', async () => {
-        if (!currentCode) return;
-        await copyText(currentCode);
-        flashCopied(copyBtn);
-      });
-
-      function deactivate() {
-        row.classList.remove('active');
-        metaEl.classList.remove('visible');
-        copyBtn.disabled = true;
-        codeEl.textContent = placeholderText;
-        currentCode = null;
-        receivedAtMs = null;
-      }
-
-      function renderAge() {
-        if (!receivedAtMs) return;
-        const ageSec = Math.round((Date.now() - receivedAtMs) / 1000);
-        if (ageSec * 1000 > TWOFA_FRESH_MS) {
-          deactivate();
-          return;
-        }
-        const display = ageSec < 60
-          ? `${ageSec}s ago`
-          : `${Math.floor(ageSec / 60)}m ${ageSec % 60}s ago`;
-        metaEl.textContent = `Received ${display}`;
-      }
-
-      async function pollOnce() {
-        try {
-          const res = await fetch(TWOFA_ENDPOINT, { cache: 'no-store' });
-          if (!res.ok) return;
-          const data = await res.json();
-          if (!data.code) {
-            if (!currentCode) deactivate();
-            return;
-          }
-          if (data.code !== currentCode) {
-            currentCode = data.code;
-            codeEl.textContent = data.code;
-          }
-          receivedAtMs = Date.parse(data.receivedAt);
-          row.classList.add('active');
-          metaEl.classList.add('visible');
-          copyBtn.disabled = false;
-          renderAge();
-        } catch {
-          /* network error — keep showing previous code */
-        }
-      }
-
-      pollOnce();
-      setInterval(pollOnce, TWOFA_POLL_MS);
-      setInterval(renderAge, 1000);
-    </script>
+      <section class="card">
+        <h2>See related work</h2>
+        <p><a href="/test-cases.html">Test Cases</a> &middot; <a href="/test-design.html">Test Design</a> &middot; <a href="/jira.html">Jira Portfolio</a></p>
+      </section>
+    </main>
   </body>
 </html>

@@ -222,10 +222,8 @@
         </div>
 
         <div class="stats">
-          <div class="stat"><strong>59</strong>tests total</div>
           <div class="stat"><strong>3</strong>test layers</div>
           <div class="stat"><strong>4</strong>page objects</div>
-          <div class="stat"><strong>19</strong>BDD scenarios</div>
           <div class="stat"><strong>5</strong>Maven profiles</div>
           <div class="stat"><strong>2</strong>CI pipelines</div>
         </div>
@@ -247,15 +245,15 @@
       <span class="file">TestConfig.java</span>              <span class="cm"># Owner-based typed configuration</span>
     <span class="dir">api/</span>
       <span class="file">BaseApiTest.java</span>             <span class="cm"># Rest Assured base (specs, auth, Allure)</span>
-      <span class="test">AuthApiTest.java</span>             <span class="cm"># 9 tests: register, login, token validation</span>
-      <span class="test">SpinApiTest.java</span>             <span class="cm"># 7 tests: spin, balance, idempotency</span>
-      <span class="test">HistoryApiTest.java</span>          <span class="cm"># 8 tests: history, pagination, round detail</span>
+      <span class="test">AuthApiTest.java</span>             <span class="cm"># register, login, token validation</span>
+      <span class="test">SpinApiTest.java</span>             <span class="cm"># spin, balance, idempotency</span>
+      <span class="test">HistoryApiTest.java</span>          <span class="cm"># history, pagination, round detail</span>
       <span class="dir">dto/</span>                         <span class="cm"># Jackson DTOs: AuthResponse, SpinResponse...</span>
     <span class="dir">ui/</span>
       <span class="file">BaseUiTest.java</span>              <span class="cm"># Selenide config + Selenoid remote</span>
-      <span class="test">LoginUiTest.java</span>             <span class="cm"># 4 tests: auth UI flows</span>
-      <span class="test">GameUiTest.java</span>              <span class="cm"># 4 tests: canvas, spin, HUD, navigation</span>
-      <span class="test">HistoryUiTest.java</span>           <span class="cm"># 5 tests: table, filters, round detail</span>
+      <span class="test">LoginUiTest.java</span>             <span class="cm"># auth UI flows</span>
+      <span class="test">GameUiTest.java</span>              <span class="cm"># canvas, spin, HUD, navigation</span>
+      <span class="test">HistoryUiTest.java</span>           <span class="cm"># table, filters, round detail</span>
       <span class="dir">pages/</span>                       <span class="cm"># Page Objects: LoginPage, LobbyPage, GamePage, HistoryPage</span>
     <span class="dir">bdd/</span>
       <span class="file">CucumberRunner.java</span>          <span class="cm"># TestNG + Cucumber integration</span>
@@ -274,7 +272,7 @@
           <h2 class="tech-title">Rest Assured &mdash; API Testing <span class="badge badge-api">REST ASSURED</span></h2>
         </div>
         <div class="tech-theory">
-          24 API tests across three test classes validate authentication, game spin mechanics, and
+          API tests across three test classes validate authentication, game spin mechanics, and
           history endpoints. A shared <code>BaseApiTest</code> configures the Rest Assured request
           specification with JSON content type, Allure logging filters, and auth helper methods.
           Responses are deserialized into Jackson DTOs and validated with both Hamcrest matchers
@@ -354,7 +352,7 @@
           <h2 class="tech-title">Selenide &mdash; UI Test Automation <span class="badge badge-selenide">SELENIDE</span></h2>
         </div>
         <div class="tech-theory">
-          Selenide wraps Selenium WebDriver with concise, auto-waiting APIs. 13 UI tests cover
+          Selenide wraps Selenium WebDriver with concise, auto-waiting APIs. UI tests cover
           login, game canvas interaction, and history table navigation. The Page Object Model pattern
           encapsulates all locators and actions behind descriptive <code>@Step</code>-annotated methods
           for clean Allure reports and easy maintenance.
@@ -713,12 +711,12 @@ mvn test -Papi -Dbase.url=<span class="str">http://localhost:3000</span></code><
       <div class="card">
         <p class="section-title">Test Coverage Overview</p>
         <p class="section-desc">
-          59 tests across 3 layers &mdash; API, UI, and BDD &mdash; covering the full SlotsOne platform
+          Tests across 3 layers &mdash; API, UI, and BDD &mdash; covering the full SlotsOne platform
         </p>
 
         <div class="cov-grid">
           <div class="cov-item">
-            <h4>Auth API (9 tests)</h4>
+            <h4>Auth API</h4>
             <ul>
               <li>Register new user (201)</li>
               <li>Duplicate email (409)</li>
@@ -730,7 +728,7 @@ mvn test -Papi -Dbase.url=<span class="str">http://localhost:3000</span></code><
             </ul>
           </div>
           <div class="cov-item">
-            <h4>Spin API (7 tests)</h4>
+            <h4>Spin API</h4>
             <ul>
               <li>Valid spin response</li>
               <li>Balance deduction math</li>
@@ -741,7 +739,7 @@ mvn test -Papi -Dbase.url=<span class="str">http://localhost:3000</span></code><
             </ul>
           </div>
           <div class="cov-item">
-            <h4>History API (8 tests)</h4>
+            <h4>History API</h4>
             <ul>
               <li>Paginated history listing</li>
               <li>Limit pagination param</li>
@@ -753,7 +751,7 @@ mvn test -Papi -Dbase.url=<span class="str">http://localhost:3000</span></code><
             </ul>
           </div>
           <div class="cov-item">
-            <h4>Login UI (4 tests)</h4>
+            <h4>Login UI</h4>
             <ul>
               <li>Page renders correctly</li>
               <li>Registration redirect to lobby</li>
@@ -762,7 +760,7 @@ mvn test -Papi -Dbase.url=<span class="str">http://localhost:3000</span></code><
             </ul>
           </div>
           <div class="cov-item">
-            <h4>Game UI (4 tests)</h4>
+            <h4>Game UI</h4>
             <ul>
               <li>Canvas loads after game select</li>
               <li>Spin button visible &amp; clickable</li>
@@ -771,7 +769,7 @@ mvn test -Papi -Dbase.url=<span class="str">http://localhost:3000</span></code><
             </ul>
           </div>
           <div class="cov-item">
-            <h4>History UI (5 tests)</h4>
+            <h4>History UI</h4>
             <ul>
               <li>History table renders</li>
               <li>Round count displayed</li>
@@ -781,7 +779,7 @@ mvn test -Papi -Dbase.url=<span class="str">http://localhost:3000</span></code><
             </ul>
           </div>
           <div class="cov-item">
-            <h4>BDD Scenarios (19)</h4>
+            <h4>BDD Scenarios</h4>
             <ul>
               <li>Auth: register, login, validation</li>
               <li>Spin: outcome, balance, idempotency</li>

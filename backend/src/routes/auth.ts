@@ -1,3 +1,4 @@
+import { randomBytes, randomUUID } from 'crypto';
 import { Router, type Request, type Response } from 'express';
 import { RegisterRequestSchema, LoginRequestSchema } from '../contracts/authContract.js';
 import { hashPassword, verifyPassword } from '../auth/passwordHash.js';
@@ -9,6 +10,7 @@ import {
   revokeAllRefreshTokensForUser,
   REFRESH_TOKEN_TTL_MS,
 } from '../auth/refreshTokenStore.js';
+import { consumeDemoQuota } from '../auth/demoRateLimit.js';
 import { getLogger } from '../logger.js';
 
 const router = Router();
@@ -38,6 +40,16 @@ function clearRefreshCookie(res: Response): void {
     secure: process.env.NODE_ENV === 'production',
     sameSite: 'lax',
     path: COOKIE_PATH,
+  });
+}
+
+/** Set the refresh cookie and send the access-token response. */
+async function issueTokens(res: Response, userId: string, status = 200): Promise<void> {
+  setRefreshCookie(res, await createRefreshToken(userId));
+  res.status(status).json({
+    access_token: signToken(userId, ACCESS_TOKEN_TTL),
+    token_type: 'Bearer',
+    expires_in: ACCESS_TOKEN_TTL,
   });
 }
 
@@ -83,12 +95,7 @@ router.post('/register', async (req, res) => {
 
   log.info({ userId: user.id, email, ip }, 'auth_register');
 
-  setRefreshCookie(res, await createRefreshToken(user.id));
-  res.status(201).json({
-    access_token: signToken(user.id, ACCESS_TOKEN_TTL),
-    token_type: 'Bearer',
-    expires_in: ACCESS_TOKEN_TTL,
-  });
+  await issueTokens(res, user.id, 201);
 });
 
 router.post('/login', async (req, res) => {
@@ -113,12 +120,34 @@ router.post('/login', async (req, res) => {
 
   log.info({ userId: user.id, email, ip, userAgent }, 'auth_login');
 
-  setRefreshCookie(res, await createRefreshToken(user.id));
-  res.json({
-    access_token: signToken(user.id, ACCESS_TOKEN_TTL),
-    token_type: 'Bearer',
-    expires_in: ACCESS_TOKEN_TTL,
-  });
+  await issueTokens(res, user.id);
+});
+
+/** One-click demo login: creates a fresh throwaway player. */
+router.post('/demo', async (req, res, next) => {
+  const log = getLogger();
+  const ip = req.ip;
+  const userAgent = req.headers['user-agent'];
+
+  if (!consumeDemoQuota(ip ?? 'unknown')) {
+    log.warn({ ip, userAgent }, 'auth_demo_rate_limited');
+    res
+      .status(429)
+      .json({ error: 'Too many demo sessions, try again later', code: 'rate_limited' });
+    return;
+  }
+
+  try {
+    const email = `demo-${randomUUID()}@demo.slotsone.local`;
+    const passwordHash = await hashPassword(randomBytes(24).toString('base64url'));
+    const user = await createUser(email, passwordHash);
+
+    log.info({ userId: user.id, email, ip, userAgent }, 'auth_demo');
+
+    await issueTokens(res, user.id, 201);
+  } catch (err) {
+    next(err);
+  }
 });
 
 router.post('/refresh', async (req, res) => {
@@ -143,12 +172,7 @@ router.post('/refresh', async (req, res) => {
 
   log.info({ userId, ip }, 'auth_refresh');
 
-  setRefreshCookie(res, await createRefreshToken(userId));
-  res.json({
-    access_token: signToken(userId, ACCESS_TOKEN_TTL),
-    token_type: 'Bearer',
-    expires_in: ACCESS_TOKEN_TTL,
-  });
+  await issueTokens(res, userId);
 });
 
 router.post('/logout', async (req, res) => {

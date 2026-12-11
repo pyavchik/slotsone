@@ -6,6 +6,13 @@ import request from 'supertest';
 import { resetStoreForTests } from '../store.js';
 import { createUser, resetUserStoreForTests } from '../userStore.js';
 import { resetRefreshTokenStoreForTests } from '../auth/refreshTokenStore.js';
+import {
+  consumeDemoQuota,
+  DEMO_RATE_LIMIT_MAX,
+  DEMO_RATE_LIMIT_WINDOW_MS,
+  getDemoRateLimitSizeForTests,
+  resetDemoRateLimitForTests,
+} from '../auth/demoRateLimit.js';
 import { initDb } from '../db.js';
 
 function encodeBase64Url(input: string): string {
@@ -549,5 +556,114 @@ if (!supportsSockets) {
         client_version: '1.0.0',
       })
       .expect(200);
+  });
+
+  // ------------------------------------------------------------------
+  // Auth: one-click demo
+  // ------------------------------------------------------------------
+
+  const resetDemoState = async (): Promise<void> => {
+    await resetUserStoreForTests();
+    await resetRefreshTokenStoreForTests();
+    await resetStoreForTests();
+    resetDemoRateLimitForTests();
+  };
+
+  test('POST /auth/demo returns access token and sets a working httpOnly refresh cookie', async () => {
+    await resetDemoState();
+
+    const agent = request.agent(app);
+    const res = await agent.post('/api/v1/auth/demo').expect(201);
+
+    assert.deepEqual(Object.keys(res.body).sort(), ['access_token', 'expires_in', 'token_type']);
+    assert.equal(res.body.token_type, 'Bearer');
+    assert.equal(res.body.access_token.split('.').length, 3, 'access_token is a JWT');
+    assert.equal(res.body.expires_in, 900);
+
+    const cookie = ([res.headers['set-cookie']].flat() as string[]) ?? [];
+    assert.ok(
+      cookie.some((c) => c.startsWith('refresh_token=') && c.includes('HttpOnly')),
+      'httpOnly refresh_token cookie must be set'
+    );
+
+    await agent.post('/api/v1/auth/refresh').expect(200);
+  });
+
+  test('POST /auth/demo creates a distinct player per call with the normal starting balance', async () => {
+    await resetDemoState();
+
+    const registered = await request(app)
+      .post('/api/v1/auth/register')
+      .send({ email: 'regular@example.com', password: 'password123' })
+      .expect(201);
+    const demoA = await request(app).post('/api/v1/auth/demo').expect(201);
+    const demoB = await request(app).post('/api/v1/auth/demo').expect(201);
+
+    const subjects = new Set<string>();
+    const balances: number[] = [];
+    for (const { body } of [registered, demoA, demoB]) {
+      const token = body.access_token as string;
+      const claims = JSON.parse(Buffer.from(token.split('.')[1], 'base64url').toString('utf8'));
+      subjects.add(claims.sub as string);
+
+      const init = await request(app)
+        .post('/api/v1/game/init')
+        .set('Authorization', `Bearer ${token}`)
+        .send({
+          game_id: 'slot_mega_fortune_001',
+          platform: 'web',
+          locale: 'en',
+          client_version: '1.0.0',
+        })
+        .expect(200);
+      balances.push(init.body.balance.amount as number);
+    }
+
+    assert.equal(subjects.size, 3);
+    assert.ok(balances[0] > 0);
+    assert.deepEqual(balances, [balances[0], balances[0], balances[0]]);
+  });
+
+  test('POST /auth/demo is rate limited per client IP', async () => {
+    await resetDemoState();
+
+    const demoFrom = (ip: string) =>
+      request(app).post('/api/v1/auth/demo').set('X-Forwarded-For', ip);
+
+    for (let i = 0; i < DEMO_RATE_LIMIT_MAX; i++) {
+      await demoFrom('203.0.113.1').expect(201);
+    }
+
+    const limited = await demoFrom('203.0.113.1').expect(429);
+    assert.deepEqual(limited.body, {
+      error: 'Too many demo sessions, try again later',
+      code: 'rate_limited',
+    });
+    assert.equal(limited.headers['set-cookie'], undefined);
+
+    // Same client through the Caddy -> nginx chain (nginx appends Caddy's private address),
+    // and with a spoofed leftmost entry: both still resolve to 203.0.113.1.
+    await demoFrom('203.0.113.1, 172.18.0.5').expect(429);
+    await demoFrom('198.51.100.99, 203.0.113.1, 172.18.0.5').expect(429);
+
+    // A different client has its own bucket.
+    await demoFrom('203.0.113.2').expect(201);
+  });
+
+  test('demo rate limiter reopens after the window and prunes expired IPs', () => {
+    resetDemoRateLimitForTests();
+    const start = 1_000_000;
+
+    for (let i = 0; i < DEMO_RATE_LIMIT_MAX; i++) {
+      assert.equal(consumeDemoQuota('203.0.113.1', start), true);
+    }
+    assert.equal(consumeDemoQuota('203.0.113.1', start), false);
+    consumeDemoQuota('203.0.113.2', start);
+    assert.equal(getDemoRateLimitSizeForTests(), 2);
+
+    assert.equal(consumeDemoQuota('203.0.113.1', start + DEMO_RATE_LIMIT_WINDOW_MS), true);
+    assert.equal(getDemoRateLimitSizeForTests(), 1);
+
+    resetDemoRateLimitForTests();
   });
 }

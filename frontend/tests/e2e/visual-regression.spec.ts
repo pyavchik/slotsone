@@ -90,16 +90,8 @@ test.describe('Visual Regression — Desktop (1280x720)', { tag: ['@visual', '@r
     await expect(page.getByTestId('cv-title')).toBeVisible();
     await page.waitForLoadState('networkidle');
 
-    // Mask volatile regions: animated Spline canvas + the action-bar row
-    // (action bar grows whenever a portfolio link is added — covered by
-    // the dedicated component test below).
-    const spline = page.locator('canvas[data-engine]').first();
-    const actions = page.locator('.cv-actions').first();
-    const splineMask = (await spline.isVisible().catch(() => false)) ? [spline] : [];
-
     await expect(page).toHaveScreenshot('desktop-cv-landing.png', {
       fullPage: true,
-      mask: [...splineMask, actions],
       ...SCREENSHOT_OPTIONS,
     });
   });
@@ -153,13 +145,8 @@ test.describe('Visual Regression — iPhone SE', { tag: ['@visual', '@regression
     await expect(page.getByTestId('cv-title')).toBeVisible();
     await page.waitForLoadState('networkidle');
 
-    const spline = page.locator('canvas[data-engine]').first();
-    const actions = page.locator('.cv-actions').first();
-    const splineMask = (await spline.isVisible().catch(() => false)) ? [spline] : [];
-
     await expect(page).toHaveScreenshot('mobile-cv-landing.png', {
       fullPage: true,
-      mask: [...splineMask, actions],
       ...SCREENSHOT_OPTIONS,
     });
   });
@@ -186,16 +173,8 @@ test.describe('Visual Regression — iPad', { tag: ['@visual', '@regression'] },
     await expect(page.getByTestId('cv-title')).toBeVisible();
     await page.waitForLoadState('networkidle');
 
-    // Hide the Spline 3D robot entirely — its WebGL animation prevents stabilization
-    await page.evaluate(() => {
-      document.querySelectorAll('canvas').forEach((c) => (c.style.visibility = 'hidden'));
-    });
-
-    const actions = page.locator('.cv-actions').first();
-
     await expect(page).toHaveScreenshot('tablet-cv-landing.png', {
       fullPage: true,
-      mask: [actions],
       ...SCREENSHOT_OPTIONS,
     });
   });
@@ -242,13 +221,8 @@ test.describe('Visual Regression — Theme', { tag: ['@visual', '@regression'] }
     await expect(page.getByTestId('cv-title')).toBeVisible();
     await page.waitForLoadState('networkidle');
 
-    const spline = page.locator('canvas[data-engine]').first();
-    const actions = page.locator('.cv-actions').first();
-    const splineMask = (await spline.isVisible().catch(() => false)) ? [spline] : [];
-
     await expect(page).toHaveScreenshot('theme-dark-cv.png', {
       fullPage: true,
-      mask: [...splineMask, actions],
       ...SCREENSHOT_OPTIONS,
     });
   });
@@ -259,13 +233,8 @@ test.describe('Visual Regression — Theme', { tag: ['@visual', '@regression'] }
     await expect(page.getByTestId('cv-title')).toBeVisible();
     await page.waitForLoadState('networkidle');
 
-    const spline = page.locator('canvas[data-engine]').first();
-    const actions = page.locator('.cv-actions').first();
-    const splineMask = (await spline.isVisible().catch(() => false)) ? [spline] : [];
-
     await expect(page).toHaveScreenshot('theme-light-cv.png', {
       fullPage: true,
-      mask: [...splineMask, actions],
       ...SCREENSHOT_OPTIONS,
     });
   });
@@ -281,13 +250,13 @@ test.describe('Visual Regression — Element Structure', { tag: ['@visual', '@sm
     await expect(page.getByTestId('cv-title')).toBeVisible();
 
     const title = await page.getByTestId('cv-title').boundingBox();
-    const actions = await page.locator('.cv-actions').first().boundingBox();
+    const actions = await page.locator('.cv-actions').boundingBox();
+    const workflow = await page.getByTestId('cv-ai-workflow').boundingBox();
+    const portfolio = await page.getByTestId('cv-portfolio').boundingBox();
 
-    if (title && actions) {
-      // Actions grid should be to the right of the title (two-column layout)
-      expect(actions.x).toBeGreaterThan(title.x);
-      // Both should be within the same header card (similar vertical position)
-      expect(Math.abs(actions.y - title.y)).toBeLessThan(100);
-    }
+    // Reading order: action bar, name, AI workflow, portfolio
+    expect(actions!.y).toBeLessThan(title!.y);
+    expect(title!.y).toBeLessThan(workflow!.y);
+    expect(workflow!.y).toBeLessThan(portfolio!.y);
   });
 });
