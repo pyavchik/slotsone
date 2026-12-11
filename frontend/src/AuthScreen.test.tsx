@@ -12,16 +12,18 @@ import { useGameStore } from './store';
 vi.mock('./api', () => ({
   login: vi.fn(),
   register: vi.fn(),
+  demoLogin: vi.fn(),
   refreshAccessToken: vi.fn(),
 }));
 
 // Suppress CSS import
 vi.mock('./authScreen.css', () => ({}));
 
-import { login, register, refreshAccessToken } from './api';
+import { login, register, demoLogin, refreshAccessToken } from './api';
 
 const loginMock = vi.mocked(login);
 const registerMock = vi.mocked(register);
+const demoMock = vi.mocked(demoLogin);
 const refreshMock = vi.mocked(refreshAccessToken);
 
 function renderAuth(initialRoute = '/login') {
@@ -282,5 +284,48 @@ describe('silent refresh', () => {
     await waitFor(() => {
       expect(useGameStore.getState().token).toBe('refreshed-tok');
     });
+  });
+});
+
+// ---------------------------------------------------------------------------
+// One-click demo
+// ---------------------------------------------------------------------------
+
+describe('demo login', () => {
+  const session = { access_token: 'demo-tok', token_type: 'Bearer' as const, expires_in: 900 };
+
+  it('starts a demo session from the button', async () => {
+    const user = userEvent.setup();
+    demoMock.mockResolvedValueOnce(session);
+    renderAuth();
+
+    await user.click(await screen.findByRole('button', { name: 'Try Demo (1-Click)' }));
+
+    await waitFor(() => expect(useGameStore.getState().token).toBe('demo-tok'));
+  });
+
+  it('starts once automatically with ?demo=1', async () => {
+    demoMock.mockResolvedValueOnce(session);
+    renderAuth('/login?demo=1');
+
+    await waitFor(() => expect(useGameStore.getState().token).toBe('demo-tok'));
+    expect(demoMock).toHaveBeenCalledTimes(1);
+  });
+
+  it('keeps an existing session with ?demo=1', async () => {
+    refreshMock.mockResolvedValueOnce({ ...session, access_token: 'existing-tok' });
+    renderAuth('/login?demo=1');
+
+    await waitFor(() => expect(useGameStore.getState().token).toBe('existing-tok'));
+    expect(demoMock).not.toHaveBeenCalled();
+  });
+
+  it('shows the login form and error when the auto demo fails', async () => {
+    demoMock.mockRejectedValueOnce(new Error('Too many demo sessions'));
+    renderAuth('/login?demo=1');
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('Too many demo sessions');
+    expect(screen.getByLabelText('Email')).toBeInTheDocument();
+    expect(demoMock).toHaveBeenCalledTimes(1);
   });
 });

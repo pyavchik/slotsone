@@ -219,10 +219,6 @@
         </div>
 
         <div class="stats">
-          <div class="stat"><strong>27</strong>tests total</div>
-          <div class="stat"><strong>17</strong>API tests</div>
-          <div class="stat"><strong>3</strong>UI tests</div>
-          <div class="stat"><strong>7</strong>AWS tests</div>
           <div class="stat"><strong>7</strong>Pytest markers</div>
           <div class="stat"><strong>2</strong>Page Objects</div>
         </div>
@@ -254,10 +250,10 @@
       <span class="file">cloudwatch_assertions.py</span>    <span class="cm"># filter_log_events + pattern poller</span>
   <span class="dir">tests/</span>
     <span class="dir">api/</span>
-      <span class="test">test_health.py</span>             <span class="cm"># 2 tests — liveness, readiness</span>
-      <span class="test">test_auth.py</span>               <span class="cm"># 6 tests — register, login, negatives</span>
-      <span class="test">test_game_flow.py</span>          <span class="cm"># 6 tests — init → spin → history → round detail</span>
-      <span class="test">test_provably_fair.py</span>      <span class="cm"># 3 tests — commitment, rotation, HMAC re-derivation</span>
+      <span class="test">test_health.py</span>             <span class="cm"># liveness, readiness</span>
+      <span class="test">test_auth.py</span>               <span class="cm"># register, login, negatives</span>
+      <span class="test">test_game_flow.py</span>          <span class="cm"># init → spin → history → round detail</span>
+      <span class="test">test_provably_fair.py</span>      <span class="cm"># commitment, rotation, HMAC re-derivation</span>
     <span class="dir">ui/</span>
       <span class="file">conftest.py</span>                <span class="cm"># viewport + default timeouts</span>
       <span class="dir">pages/</span>
@@ -267,9 +263,9 @@
       <span class="test">test_history_ui.py</span>         <span class="cm"># API-seeded spin → /history renders</span>
     <span class="dir">aws/</span>
       <span class="file">conftest.py</span>                <span class="cm"># moto fallback / LocalStack / real AWS — auto-selects</span>
-      <span class="test">test_s3_artifact_pipeline.py</span>     <span class="cm"># 3 tests — exists, wait, metadata</span>
-      <span class="test">test_sqs_event_published.py</span>      <span class="cm"># 2 tests — predicate match + miss</span>
-      <span class="test">test_cloudwatch_log_emission.py</span>  <span class="cm"># 2 tests — filter pattern + miss</span>
+      <span class="test">test_s3_artifact_pipeline.py</span>     <span class="cm"># exists, wait, metadata</span>
+      <span class="test">test_sqs_event_published.py</span>      <span class="cm"># predicate match + miss</span>
+      <span class="test">test_cloudwatch_log_emission.py</span>  <span class="cm"># filter pattern + miss</span>
   <span class="conf">docker-compose.localstack.yml</span>   <span class="cm"># LocalStack S3/SQS/Logs for prod-grade local runs</span>
 .<span class="dir">github/workflows/</span>
   <span class="conf">qa-python.yml</span>                  <span class="cm"># Postgres service → backend boot → pytest -n auto</span>
@@ -621,7 +617,7 @@
         <p class="section-desc">Markers can be combined: <code>pytest -m "smoke and api"</code>, <code>pytest -m "regression and not ui"</code>.</p>
         <div class="cov-grid">
           <div class="cov-item">
-            <h4>Auth (6)</h4>
+            <h4>Auth</h4>
             <ul>
               <li>Register → Bearer JWT</li>
               <li>Login → fresh access token</li>
@@ -632,7 +628,7 @@
             </ul>
           </div>
           <div class="cov-item">
-            <h4>Game flow (6)</h4>
+            <h4>Game flow</h4>
             <ul>
               <li>Init returns config + session_id</li>
               <li>Spin debits wallet, returns reel matrix</li>
@@ -643,7 +639,7 @@
             </ul>
           </div>
           <div class="cov-item">
-            <h4>Provably-fair (3)</h4>
+            <h4>Provably-fair</h4>
             <ul>
               <li>Active pair publishes hash only</li>
               <li>Rotation reveals the prior server_seed</li>
@@ -651,7 +647,7 @@
             </ul>
           </div>
           <div class="cov-item">
-            <h4>Health probes (2)</h4>
+            <h4>Health probes</h4>
             <ul>
               <li>/health → {"status":"ok"}</li>
               <li>/ready → checks.database.status = ok</li>
@@ -659,7 +655,7 @@
             </ul>
           </div>
           <div class="cov-item">
-            <h4>UI smoke (3)</h4>
+            <h4>UI smoke</h4>
             <ul>
               <li>Register lands user in game shell</li>
               <li>Bad login surfaces inline error</li>
@@ -667,7 +663,7 @@
             </ul>
           </div>
           <div class="cov-item">
-            <h4>AWS integrations (7)</h4>
+            <h4>AWS integrations</h4>
             <ul>
               <li>S3: object exists with metadata + cache headers</li>
               <li>S3: async upload poller succeeds inside timeout</li>

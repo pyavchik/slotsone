@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { stubDemoLogin } from './demoStub';
 
 const MOCK_CONFIG = {
   reels: 5,
@@ -138,8 +139,9 @@ test.describe('Slots app', { tag: ['@e2e', '@regression'] }, () => {
     const slotsButton = page.getByTestId('cv-open-slots').first();
     await expect(slotsButton).toBeVisible();
 
+    await stubDemoLogin(page.context());
     await slotsButton.click();
-    await expect(page).toHaveURL(/\/slots/);
+    await expect(page).toHaveURL(/\/slots$/);
 
     // Now on the lobby — click Mega Fortune to launch the game
     const megaFortuneCard = page.locator('.game-card-title', { hasText: 'Mega Fortune' });

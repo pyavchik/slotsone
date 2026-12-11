@@ -1,5 +1,6 @@
 import type { BrowserContext } from '@playwright/test';
 import { expect, test } from '@playwright/test';
+import { stubDemoLogin } from './demoStub';
 
 /**
  * Mobile-Web Responsive Testing Suite
@@ -363,6 +364,7 @@ test.describe('Responsive — Touch Interactions', { tag: ['@responsive', '@sani
     await expect(slotsBtn).toBeVisible();
 
     // Tap should trigger navigation
+    await stubDemoLogin(page.context());
     await slotsBtn.tap();
     await expect(page).toHaveURL(/\/slots/);
   });
