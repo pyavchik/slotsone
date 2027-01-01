@@ -1,6 +1,6 @@
 import { BasePage } from './BasePage.js';
 import { TEST_CONFIG } from '../data/test-config.js';
-import { dismissKeyboard } from '../helpers/browser.helper.js';
+import { clearSession, dismissKeyboard } from '../helpers/browser.helper.js';
 
 class AuthPage extends BasePage {
   get pageSelector() {
@@ -16,11 +16,17 @@ class AuthPage extends BasePage {
   private get tabs() { return '.auth-tab'; }
 
   async openLogin(): Promise<void> {
-    await super.open(TEST_CONFIG.paths.login);
+    await this.openForm(TEST_CONFIG.paths.login);
   }
 
   async openRegister(): Promise<void> {
-    await super.open(TEST_CONFIG.paths.register);
+    await this.openForm(TEST_CONFIG.paths.register);
+  }
+
+  private async openForm(path: string): Promise<void> {
+    await clearSession();
+    await super.open(path);
+    await this.waitForElement(this.emailInput);
   }
 
   async switchToLoginTab(): Promise<void> {

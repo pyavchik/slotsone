@@ -23,10 +23,10 @@ describe('Smoke — Critical path E2E', () => {
     expect(await CVLandingPage.isDisplayed()).toBe(true);
   });
 
-  it('should navigate from CV landing to auth', async () => {
+  it('should sign in to the demo from the CV landing page', async () => {
     await CVLandingPage.clickSlotsButton();
-    await AuthPage.waitForPageLoad();
-    expect(await AuthPage.isDisplayed()).toBe(true);
+    await LobbyPage.waitForPageLoad();
+    expect(await LobbyPage.isDisplayed()).toBe(true);
   });
 
   it('should register a new user', async () => {

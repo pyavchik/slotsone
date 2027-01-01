@@ -8,10 +8,6 @@ class CVLandingPage extends BasePage {
 
   // Selectors
   private get slotsButton() { return '[data-testid="cv-open-slots"]'; }
-  private get requirementsLink() { return '[data-testid="cv-requirements"]'; }
-  private get testCasesLink() { return '[data-testid="cv-test-cases"]'; }
-  private get sqlLink() { return '[data-testid="cv-sql"]'; }
-  private get testDesignLink() { return '[data-testid="cv-test-design"]'; }
 
   async open(): Promise<void> {
     await super.open(TEST_CONFIG.paths.landing);
@@ -29,22 +25,6 @@ class CVLandingPage extends BasePage {
 
   async getTitle(): Promise<string> {
     return await this.getText(this.pageSelector);
-  }
-
-  async isRequirementsLinkVisible(): Promise<boolean> {
-    return await this.isElementDisplayed(this.requirementsLink);
-  }
-
-  async isTestCasesLinkVisible(): Promise<boolean> {
-    return await this.isElementDisplayed(this.testCasesLink);
-  }
-
-  async isSqlLinkVisible(): Promise<boolean> {
-    return await this.isElementDisplayed(this.sqlLink);
-  }
-
-  async isTestDesignLinkVisible(): Promise<boolean> {
-    return await this.isElementDisplayed(this.testDesignLink);
   }
 }
 

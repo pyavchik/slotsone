@@ -16,7 +16,7 @@ export const config = {
 
   capabilities: [
     {
-      'appium:platformName': 'Android',
+      platformName: 'Android',
       'appium:automationName': 'UiAutomator2',
       'appium:deviceName': 'Android Emulator',
       browserName: 'chrome',

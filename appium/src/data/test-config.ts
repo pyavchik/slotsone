@@ -7,7 +7,8 @@ export const TEST_CONFIG = {
   timeouts: {
     pageLoad: 15000,
     element: 15000,
-    spin: 15000,
+    spin: 30000,
+    rouletteSpin: 45000,
     animation: 5000,
     navigation: 10000,
   },

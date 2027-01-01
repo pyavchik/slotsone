@@ -45,6 +45,7 @@ const MOCK_CONFIG = {
 
 test.describe('Slots app', { tag: ['@e2e', '@regression'] }, () => {
   test('opens from CV page via lobby and performs a spin', async ({ page, context }) => {
+    test.slow(); // waits out the reel safety timer twice
     let spinRequests = 0;
     let balance = 1000;
 
@@ -167,6 +168,20 @@ test.describe('Slots app', { tag: ['@e2e', '@regression'] }, () => {
 
     const balancePanel = slotsPage.getByTestId('hud-balance');
     await expect(balancePanel).toContainText('USD');
+
+    // A stalled renderer must not leave the next spin stuck.
+    await expect(spinButton).toBeEnabled({ timeout: 10_000 });
+    await page.evaluate(() => {
+      const original = window.requestAnimationFrame;
+      window.requestAnimationFrame = () => 1;
+      Object.assign(window, { restoreFrames: () => (window.requestAnimationFrame = original) });
+    });
+    for (const expectedRequests of [2, 3]) {
+      await spinButton.click({ force: true });
+      await expect.poll(() => spinRequests).toBe(expectedRequests);
+      await expect(spinButton).toBeEnabled({ timeout: 10_000 });
+    }
+    await page.evaluate(() => (window as unknown as { restoreFrames: () => void }).restoreFrames());
   });
 
   test('renders reel grid without waiting for slow symbol image downloads', async ({
