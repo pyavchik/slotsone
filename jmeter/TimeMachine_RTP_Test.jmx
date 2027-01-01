@@ -40,12 +40,12 @@ Server rate limit: 5 spins/sec — throughput capped at 4/sec for safety.</strin
           </elementProp>
           <elementProp name="USER_EMAIL" elementType="Argument">
             <stringProp name="Argument.name">USER_EMAIL</stringProp>
-            <stringProp name="Argument.value">${__P(USER_EMAIL,pyavchik@gmail.com)}</stringProp>
+            <stringProp name="Argument.value">${__P(USER_EMAIL,player@example.com)}</stringProp>
             <stringProp name="Argument.metadata">=</stringProp>
           </elementProp>
           <elementProp name="USER_PASSWORD" elementType="Argument">
             <stringProp name="Argument.name">USER_PASSWORD</stringProp>
-            <stringProp name="Argument.value">${__P(USER_PASSWORD,11111111)}</stringProp>
+            <stringProp name="Argument.value">${__P(USER_PASSWORD,password123)}</stringProp>
             <stringProp name="Argument.metadata">=</stringProp>
           </elementProp>
           <elementProp name="PORT" elementType="Argument">
