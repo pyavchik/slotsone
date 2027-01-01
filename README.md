@@ -42,7 +42,6 @@ GitHub Actions workflows:
 - **[CI](.github/workflows/ci.yml):** linting, builds, backend tests, OpenAPI contract checks and web UI tests on every pull request.
 - **[TypeScript API](.github/workflows/qa-api-typescript.yml)** and **[Python API](.github/workflows/qa-python.yml):** run against a real backend and PostgreSQL, with Allure reports.
 - **[AWS](.github/workflows/qa-python-aws.yml):** runs against LocalStack.
-- **[Mobile](.github/workflows/appium-mobile.yml):** runs on BrowserStack.
 - **[Deploy](.github/workflows/deploy.yml):** ships `main` to production, verifies the live release, and restores the previous images if the server-side checks fail.
 
 The Java suite also includes [Jenkins](qa-java/Jenkinsfile) and [GitLab CI](qa-java/.gitlab-ci.yml) pipelines.
