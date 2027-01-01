@@ -83,13 +83,13 @@ class AmericanRoulettePage extends BasePage {
     return disabled !== null;
   }
 
-  async waitForSpinResult(timeout = TEST_CONFIG.timeouts.spin): Promise<void> {
+  /** The result panel has placeholder text, so a new history item marks the end of a spin. */
+  async waitForSpinResult(
+    previousCount: number,
+    timeout = TEST_CONFIG.timeouts.rouletteSpin,
+  ): Promise<void> {
     await browser.waitUntil(
-      async () => {
-        const result = await $(this.resultDisplay);
-        const text = await result.getText();
-        return text.length > 0;
-      },
+      async () => (await this.getHistoryCount()) > previousCount,
       { timeout, timeoutMsg: 'Roulette spin result did not appear' },
     );
   }

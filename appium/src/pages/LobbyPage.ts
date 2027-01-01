@@ -97,6 +97,11 @@ class LobbyPage extends BasePage {
 
   // --- Game cards ---
 
+  // Titles fade in, and getText() returns '' until they are visible.
+  private async readTitle(title: WebdriverIO.Element): Promise<string> {
+    return String(await title.getProperty('textContent')).trim();
+  }
+
   async getGameCardCount(): Promise<number> {
     const cards = await $$(this.gameCards);
     return await cards.length;
@@ -106,7 +111,7 @@ class LobbyPage extends BasePage {
     const titles = await $$(this.gameCardTitles);
     const results: string[] = [];
     for (const t of titles) {
-      results.push(await t.getText());
+      results.push(await this.readTitle(t));
     }
     return results;
   }
@@ -115,8 +120,7 @@ class LobbyPage extends BasePage {
     await this.waitForGamesLoaded();
     const cards = await $$(this.gameCards);
     for (const card of cards) {
-      const titleEl = await card.$('.game-card-title');
-      const text = await titleEl.getText();
+      const text = await this.readTitle(await card.$('.game-card-title').getElement());
       if (text.toLowerCase().includes(title.toLowerCase())) {
         await card.scrollIntoView();
         await card.click();
@@ -129,8 +133,7 @@ class LobbyPage extends BasePage {
   async isGameCardComingSoon(title: string): Promise<boolean> {
     const cards = await $$(this.gameCards);
     for (const card of cards) {
-      const titleEl = await card.$('.game-card-title');
-      const text = await titleEl.getText();
+      const text = await this.readTitle(await card.$('.game-card-title').getElement());
       if (text.toLowerCase().includes(title.toLowerCase())) {
         const btn = await card.$('.game-card-play-btn');
         const btnText = await btn.getText();

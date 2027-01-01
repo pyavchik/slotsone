@@ -633,6 +633,7 @@ export class ReelGrid {
 
     this.safetyTimer = window.setTimeout(() => {
       if (!this.spinFinished) {
+        this.settleReels();
         this.finishSpinCycle();
       }
     }, SAFETY_FINISH_MS);
@@ -934,6 +935,17 @@ export class ReelGrid {
     }
 
     state.container.y = wrappedY;
+  }
+
+  /** Put every reel at rest. Otherwise a stalled ticker makes spinThenStop ignore the next spin. */
+  private settleReels(): void {
+    this.reels.forEach((state, reelIndex) => {
+      if (state.spinning) this.stopReel(reelIndex);
+      state.spinning = false;
+      state.decelerating = false;
+      state.bouncing = false;
+      state.container.y = 0;
+    });
   }
 
   private finishSpinCycle(): void {

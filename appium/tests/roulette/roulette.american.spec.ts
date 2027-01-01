@@ -47,19 +47,15 @@ describe('Roulette — American', () => {
     await AmericanRoulettePage.selectChip(1);
     await AmericanRoulettePage.placeBetOnNumber(7);
 
+    const previousCount = await AmericanRoulettePage.getHistoryCount();
     await AmericanRoulettePage.tapSpin();
-    await AmericanRoulettePage.waitForSpinResult();
+    await AmericanRoulettePage.waitForSpinResult(previousCount);
 
     const result = await AmericanRoulettePage.getResult();
     expect(result.length).toBeGreaterThan(0);
   });
 
   it('should show spin history after a spin', async () => {
-    // Allow time for history to render after spin animation
-    await browser.waitUntil(
-      async () => (await AmericanRoulettePage.getHistoryCount()) > 0,
-      { timeout: 10000, timeoutMsg: 'Roulette history items did not appear' },
-    );
     const historyCount = await AmericanRoulettePage.getHistoryCount();
     expect(historyCount).toBeGreaterThanOrEqual(1);
   });
