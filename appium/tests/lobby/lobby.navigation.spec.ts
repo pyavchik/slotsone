@@ -62,11 +62,7 @@ describe('Lobby — Navigation', () => {
     expect(titles).toEqual(sorted);
   });
 
-  it('should display the balance pill in the header', async () => {
-    // Scroll to top to ensure header is visible on mobile
-    await browser.execute(() => window.scrollTo(0, 0));
-    await browser.pause(500);
-    const balance = await LobbyPage.getBalance();
-    expect(balance.length).toBeGreaterThan(0);
+  it('should hide the balance pill on phone screens', async () => {
+    expect(await LobbyPage.isBalanceDisplayed()).toBe(false);
   });
 });

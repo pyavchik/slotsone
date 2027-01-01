@@ -23,6 +23,7 @@ class LobbyPage extends BasePage {
 
   async waitForGamesLoaded(): Promise<void> {
     await this.waitForElement(this.gameGrid);
+    await this.waitForElement(this.gameCardTitles);
   }
 
   // --- Category tabs ---
@@ -111,6 +112,7 @@ class LobbyPage extends BasePage {
   }
 
   async openGameByTitle(title: string): Promise<void> {
+    await this.waitForGamesLoaded();
     const cards = await $$(this.gameCards);
     for (const card of cards) {
       const titleEl = await card.$('.game-card-title');
@@ -140,8 +142,8 @@ class LobbyPage extends BasePage {
 
   // --- Header ---
 
-  async getBalance(): Promise<string> {
-    return await this.getText(this.balancePill);
+  async isBalanceDisplayed(): Promise<boolean> {
+    return await this.isElementDisplayed(this.balancePill);
   }
 
   async openUserMenu(): Promise<void> {

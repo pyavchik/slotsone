@@ -16,7 +16,7 @@ export const config = {
 
   capabilities: [
     {
-      'appium:platformName': 'iOS',
+      platformName: 'iOS',
       'appium:automationName': 'XCUITest',
       'appium:deviceName': 'iPhone 15',
       'appium:platformVersion': '17.5',

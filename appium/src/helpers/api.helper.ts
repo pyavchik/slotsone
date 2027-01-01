@@ -45,6 +45,21 @@ export async function apiLogin(
 }
 
 /**
+ * Rotate the player's seed pair. The server seed stays secret until rotation,
+ * so a round can only be verified afterwards.
+ */
+export async function apiRotateSeeds(email: string, password: string): Promise<void> {
+  const { access_token } = await apiLogin(email, password);
+  const res = await fetch(`${TEST_CONFIG.apiBaseUrl}/provably-fair/rotate`, {
+    method: 'POST',
+    headers: { Authorization: `Bearer ${access_token}` },
+  });
+  if (!res.ok) {
+    throw new Error(`Seed rotation failed (${res.status}): ${await res.text()}`);
+  }
+}
+
+/**
  * Register a user via API, then login through the UI to set the in-memory
  * Zustand token properly. Navigates to the target page afterwards.
  *

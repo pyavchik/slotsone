@@ -1,3 +1,5 @@
+import { TEST_CONFIG } from '../data/test-config.js';
+
 /**
  * Mobile-specific browser helpers: gestures, keyboard, orientation.
  */
@@ -27,6 +29,20 @@ export async function dismissKeyboard(): Promise<void> {
   } catch {
     // Keyboard may not be open — non-fatal
   }
+}
+
+/**
+ * Sign out so auth pages show the form. With a live refresh cookie they
+ * silently sign the player back in and redirect to the lobby.
+ */
+export async function clearSession(): Promise<void> {
+  // The cookie is httpOnly and path-scoped, so only the API can clear it.
+  await browser.url(`${TEST_CONFIG.baseUrl}/favicon.svg`);
+  const status = await browser.execute(async () => {
+    const res = await fetch('/api/v1/auth/logout', { method: 'POST' });
+    return res.status;
+  });
+  if (status !== 204) throw new Error(`Logout failed (${status})`);
 }
 
 /**

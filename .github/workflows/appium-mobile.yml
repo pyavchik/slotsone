@@ -1,17 +1,149 @@
 name: Appium Mobile Tests
 
 on:
+  pull_request:
+    paths:
+      - "appium/**"
+      - ".github/workflows/appium-mobile.yml"
   schedule:
     # Weekday mornings at 08:00 UTC
     - cron: '0 8 * * 1-5'
   workflow_dispatch:
+    inputs:
+      target:
+        description: Where to run the tests
+        type: choice
+        options:
+          - android-emulator
+          - browserstack
+        default: android-emulator
 
 permissions:
   contents: read
 
 jobs:
-  mobile-tests:
-    runs-on: ubuntu-latest
+  android-emulator:
+    name: Android emulator (${{ matrix.shard }}/2)
+    if: github.event_name != 'workflow_dispatch' || inputs.target == 'android-emulator'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2]
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_DB: slotsone
+          POSTGRES_USER: slotsone
+          POSTGRES_PASSWORD: slotsone
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+        ports:
+          - "5432:5432"
+    env:
+      # localhost on the device is forwarded to the runner with `adb reverse`.
+      BASE_URL: http://localhost:5173
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+          cache-dependency-path: |
+            appium/package-lock.json
+            backend/package-lock.json
+            frontend/package-lock.json
+
+      - name: Install dependencies
+        run: |
+          for dir in backend frontend appium; do
+            npm --prefix "$dir" ci
+          done
+
+      - name: Build app
+        run: |
+          npm --prefix backend run build
+          npm --prefix frontend run build
+        env:
+          NODE_OPTIONS: --max-old-space-size=4096
+
+      - name: Start app
+        run: |
+          cd backend
+          openssl genrsa -out jwt_private.pem 2048
+          JWT_PUBLIC_KEY="$(openssl rsa -in jwt_private.pem -pubout)"
+          export JWT_PUBLIC_KEY
+          nohup node dist/index.js > backend.log 2>&1 &
+          cd ../frontend
+          nohup npx vite preview --port 5173 --strictPort > frontend.log 2>&1 &
+          curl --fail --silent --show-error --retry 40 --retry-delay 1 --retry-all-errors http://localhost:3001/ready
+          curl --fail --silent --show-error --retry 40 --retry-delay 1 --retry-all-errors http://localhost:5173 > /dev/null
+        env:
+          PORT: "3001"
+          DATABASE_URL: postgres://slotsone:slotsone@localhost:5432/slotsone
+          JWT_ALLOWED_ALGS: RS256
+          JWT_ISSUER: slotsone-dev
+          JWT_AUDIENCE: slotsone-client
+
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - name: Run tests on the emulator
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          target: google_apis
+          arch: x86_64
+          profile: pixel_7
+          cores: 4
+          ram-size: 4096M
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+          working-directory: appium
+          script: |
+            adb reverse tcp:5173 tcp:5173
+            npm run test:android -- --shard=${{ matrix.shard }}/2
+
+      - name: Generate Allure report
+        if: always()
+        working-directory: appium
+        run: npm run report:generate
+
+      - name: Upload Allure report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: appium-allure-report-${{ matrix.shard }}
+          path: appium/reports/allure-html
+          retention-days: 30
+
+      - name: Upload app logs on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: appium-app-logs-${{ matrix.shard }}
+          path: |
+            backend/backend.log
+            frontend/frontend.log
+          if-no-files-found: ignore
+
+  # Manual only: needs BROWSERSTACK_* secrets and runs against the live site.
+  browserstack:
+    name: BrowserStack real devices
+    if: github.event_name == 'workflow_dispatch' && inputs.target == 'browserstack'
+    runs-on: ubuntu-24.04
     timeout-minutes: 30
 
     steps:
@@ -40,20 +172,12 @@ jobs:
       - name: Generate Allure report
         if: always()
         working-directory: appium
-        run: npx allure generate allure-results --clean -o reports/allure-html
+        run: npm run report:generate
 
       - name: Upload Allure report
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: appium-allure-report
+          name: appium-browserstack-allure-report
           path: appium/reports/allure-html
           retention-days: 30
-
-      - name: Upload raw results
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: appium-allure-results
-          path: appium/allure-results
-          retention-days: 14

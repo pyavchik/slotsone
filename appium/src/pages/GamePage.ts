@@ -103,22 +103,50 @@ class GamePage extends BasePage {
     await this.tap(this.spinButton);
   }
 
-  async waitForSpinResult(timeout = TEST_CONFIG.timeouts.spin): Promise<void> {
-    await browser.waitUntil(
-      async () => {
-        const win = await this.isWinBadgeDisplayed();
-        const noWin = await this.isNoWinBadgeDisplayed();
-        return win || noWin;
-      },
-      { timeout, timeoutMsg: 'Spin result did not appear' },
-    );
-  }
+  /**
+   * Spin and return the badge shown for this spin. NO WIN is visible for only
+   * 1.3 s, which polling can miss on a slow device, so an observer records it.
+   */
+  async spinAndWaitForResult(
+    timeout = TEST_CONFIG.timeouts.spin,
+  ): Promise<{ won: boolean }> {
+    await browser.waitUntil(async () => await this.isSpinButtonReady(), {
+      timeout,
+      timeoutMsg: 'Spin button did not become ready',
+    });
 
-  async spinAndWaitForResult(): Promise<{ won: boolean }> {
+    await browser.execute(
+      (winSelector: string, noWinSelector: string) => {
+        const w = window as Window & {
+          __spinResult?: string | null;
+          __spinObserver?: MutationObserver;
+        };
+        w.__spinObserver?.disconnect();
+        w.__spinResult = null;
+        w.__spinObserver = new MutationObserver((mutations) => {
+          for (const node of mutations.flatMap((m) => [...m.addedNodes])) {
+            if (!(node instanceof Element)) continue;
+            if (node.matches(winSelector)) w.__spinResult = 'win';
+            if (node.matches(noWinSelector)) w.__spinResult = 'nowin';
+          }
+        });
+        w.__spinObserver.observe(document.body, { childList: true, subtree: true });
+      },
+      this.hudWinBadge,
+      this.hudNoWinBadge,
+    );
+
     await this.tapSpin();
-    await this.waitForSpinResult();
-    const won = await this.isWinBadgeDisplayed();
-    return { won };
+
+    const readResult = () =>
+      browser.execute(
+        () => (window as Window & { __spinResult?: string | null }).__spinResult ?? null,
+      );
+    await browser.waitUntil(async () => (await readResult()) !== null, {
+      timeout,
+      timeoutMsg: 'Spin result did not appear',
+    });
+    return { won: (await readResult()) === 'win' };
   }
 
   async isSpinButtonReady(): Promise<boolean> {

@@ -1,6 +1,6 @@
 import { addFeature, addSeverity, addTag, addTestType } from '../../src/helpers/allure.helper.js';
 import { uniqueEmail, DEFAULT_PASSWORD } from '../../src/data/test-users.js';
-import { registerAndInjectToken } from '../../src/helpers/api.helper.js';
+import { apiRotateSeeds, registerAndInjectToken } from '../../src/helpers/api.helper.js';
 import { TEST_CONFIG } from '../../src/data/test-config.js';
 import GamePage from '../../src/pages/GamePage.js';
 import HistoryPage from '../../src/pages/HistoryPage.js';
@@ -19,6 +19,7 @@ describe('History — Round detail', () => {
 
     // Generate at least one round
     await GamePage.spinAndWaitForResult();
+    await apiRotateSeeds(email, DEFAULT_PASSWORD);
 
     await GamePage.tapHistoryButton();
     await HistoryPage.waitForPageLoad();
