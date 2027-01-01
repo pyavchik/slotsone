@@ -1,13 +1,11 @@
 # qa-python — Python automation framework
 
 Pytest + Playwright + Requests + JSON Schema framework targeting the SlotsOne
-RGS backend and frontend. Built as a portfolio piece mapped 1:1 to the
-GlobalLogic *Middle Python Automation Test Engineer* job description
-([IRC291469](https://djinni.co/jobs/812733-middle-python-automation-test-engineer-irc291/)).
+RGS backend and frontend.
 
-## Stack ↔ JD mapping
+## What it covers
 
-| Job requirement                                  | Where to look in this folder                                  |
+| Skill                                            | Where to look in this folder                                  |
 |--------------------------------------------------|---------------------------------------------------------------|
 | Python proficiency for test automation           | `framework/`, `tests/api/`, `tests/ui/`, `tests/aws/`         |
 | Pytest                                           | `pyproject.toml` markers, `tests/**`                          |
@@ -15,7 +13,7 @@ GlobalLogic *Middle Python Automation Test Engineer* job description
 | RESTful API testing & microservices              | `tests/api/test_auth.py`, `test_game_flow.py`, `test_health.py` |
 | **AWS** (CloudWatch, S3, SQS)                    | `framework/aws/`, `tests/aws/` — boto3 against moto/LocalStack/real AWS |
 | JSON / data formats                              | `framework/schemas.py` validates every response against `backend/openapi.json` |
-| CI/CD pipelines (GitLab CI, Jenkins, GH Actions) | `.github/workflows/qa-python.yml`, `qa-python-aws.yml`        |
+| CI/CD pipelines (GitHub Actions)                 | `.github/workflows/qa-python.yml`, `qa-python-aws.yml`        |
 | Monitoring / structured logs                     | CloudWatch Logs assertions in `framework/aws/cloudwatch_assertions.py`; Allure artifact upload |
 | BDD / TDD methodology                            | tests follow Arrange/Act/Assert; markers gate smoke vs regression |
 | Provably-fair / cryptographic verification       | `framework/provably_fair.py`, `tests/api/test_provably_fair.py` |
