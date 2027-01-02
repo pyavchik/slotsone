@@ -2,7 +2,7 @@ import { addFeature, addSeverity, addTag, addTestType } from '../../src/helpers/
 import { uniqueEmail, DEFAULT_PASSWORD } from '../../src/data/test-users.js';
 import { registerAndInjectToken } from '../../src/helpers/api.helper.js';
 import { TEST_CONFIG } from '../../src/data/test-config.js';
-import { isCanvasRendered, getReelState, waitForCanvasBridge } from '../../src/helpers/canvas.helper.js';
+import { isCanvasRendered, getReelState, readCanvasPaint, waitForCanvasBridge } from '../../src/helpers/canvas.helper.js';
 import GamePage from '../../src/pages/GamePage.js';
 
 describe('Game — Canvas rendering', () => {
@@ -43,4 +43,17 @@ describe('Game — Canvas rendering', () => {
     expect(stateBefore).not.toBeNull();
     expect(stateAfter).not.toBeNull();
   });
+
+  for (const slug of ['mega-fortune', 'book-of-dead']) {
+    it(`should paint the ${slug} reels, also after a spin`, async () => {
+      await GamePage.open(slug);
+      await GamePage.waitForGameReady();
+      await GamePage.spinAndWaitForResult();
+
+      const paint = await readCanvasPaint();
+      console.log(`${slug} canvas: ${JSON.stringify(paint)}`);
+      expect(paint).toEqual(expect.objectContaining({ contextLost: false }));
+      expect(paint.colors).toBeGreaterThan(50);
+    });
+  }
 });

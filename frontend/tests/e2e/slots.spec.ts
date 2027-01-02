@@ -405,6 +405,25 @@ test.describe('Slots app', { tag: ['@e2e', '@regression'] }, () => {
     expect(await page.evaluate(() => window.__sounds.tones)).toBeGreaterThan(5);
   });
 
+  test('keeps the top bar on screen when a phone address bar makes the page shorter', async ({
+    page,
+    context,
+  }) => {
+    await page.setViewportSize({ width: 412, height: 839 });
+    await stubGame(context, { win: 0, balance: 1000 });
+    await page.goto('/slots/mega-fortune');
+    await expect(page.locator('.spin-button-ready')).toBeEnabled();
+    // Android Chrome: the page is 56px shorter than 100vh while the address bar shows.
+    await page.addStyleTag({
+      content: 'html { height: calc(100vh - 56px) !important; min-height: 0 !important; }',
+    });
+
+    await page.locator('.spin-button').evaluate((button) => button.scrollIntoView());
+
+    await expect(page.getByRole('button', { name: 'History' })).toBeInViewport({ ratio: 1 });
+    await expect(page.locator('.spin-button')).toBeInViewport({ ratio: 1 });
+  });
+
   test('renders reel grid without waiting for slow symbol image downloads', async ({
     page,
     context,
