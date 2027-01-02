@@ -111,7 +111,11 @@ export interface ReelGridOptions extends ReelGridSafeArea {
   height: number;
   lineDefs?: number[][];
   idleMatrix?: string[][];
-  onReelStopped?: (reelIndex: number) => void;
+  /** `scatters` is the number landed so far, or 0 when this reel has none. */
+  onReelStopped?: (reelIndex: number, scatters?: number) => void;
+  onSuspense?: (active: boolean) => void;
+  /** A win celebration finished or was skipped. */
+  onSceneEnd?: () => void;
   onAllStopped?: () => void;
   onAssetsReady?: () => void;
 }
@@ -128,6 +132,8 @@ export interface ReelGridDebugState {
   }>;
   winning_lines: number[];
   has_target_matrix: boolean;
+  /** Symbols currently drawn, by reel then row. */
+  visible_symbols?: string[][];
 }
 
 function drawCardBase(
@@ -534,7 +540,8 @@ export class ReelGrid {
 
   private tickerBound: (ticker: { deltaTime: number }) => void = () => {};
   private tickerAttached = false;
-  private spinFinished = false;
+  /** True until a spin starts, so the first idle frame is not reported as a finished spin. */
+  private spinFinished = true;
 
   static async create(canvas: HTMLCanvasElement, options: ReelGridOptions): Promise<ReelGrid> {
     const grid = new ReelGrid(options);

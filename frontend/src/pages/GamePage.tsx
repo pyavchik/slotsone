@@ -1,4 +1,4 @@
-import { useEffect, useState, useCallback, useRef } from 'react';
+import { useEffect, useLayoutEffect, useState, useCallback, useRef, type MouseEvent } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { initGame, spin, acceptRewind, refreshAccessToken, logout, ApiError } from '@/api';
 import { useGameStore } from '@/store';
@@ -11,7 +11,21 @@ import { WinOverlay } from '@/WinOverlay';
 import { PayTable } from '@/PayTable';
 import { RewindModal, RewindProgressOverlay } from '@/RewindModal';
 import '@/rewind.css';
+import '@/neonSlot.css';
 import { playSpinSound, playWinSound } from '@/audio';
+import {
+  isMuted,
+  playNeonClick,
+  playNeonReelStop,
+  playNeonSpin,
+  playNeonWin,
+  preloadNeonSounds,
+  setMuted,
+  setNeonSuspense,
+  stopNeonReels,
+  stopNeonSounds,
+  stopNeonWin,
+} from '@/neonSound';
 
 const DEMO_TOKEN = import.meta.env.VITE_DEMO_JWT;
 
@@ -26,6 +40,9 @@ export default function GamePage() {
   // Derive gameId from URL slug (synchronous, no effect needed)
   const catalogEntry = slug ? getGameBySlug(slug) : undefined;
   const gameId = catalogEntry?.gameId ?? 'slot_mega_fortune_001';
+
+  // Only Mega Fortune uses the neon renderer so far.
+  const isNeon = gameId === 'slot_mega_fortune_001';
 
   // Keep store in sync and activate game-specific symbols
   useEffect(() => {
@@ -59,6 +76,7 @@ export default function GamePage() {
   }));
   const [ready, setReady] = useState(false);
   const [spinCooldown, setSpinCooldown] = useState(false);
+  const [reelsReady, setReelsReady] = useState(false);
   const [payTableOpen, setPayTableOpen] = useState(false);
   const spinCooldownRef = useRef<number | null>(null);
   const initDoneRef = useRef(false);
@@ -177,8 +195,9 @@ export default function GamePage() {
   // -------------------------------------------------------------------------
 
   const handleSpin = useCallback(() => {
-    if (!sessionId || spinning || spinCooldown) return;
-    playSpinSound();
+    if (!sessionId || !reelsReady || spinning || spinCooldown) return;
+    if (isNeon) playNeonSpin();
+    else playSpinSound();
     setSpinning(true);
     setSpinCooldown(true);
     if (spinCooldownRef.current) window.clearTimeout(spinCooldownRef.current);
@@ -219,6 +238,7 @@ export default function GamePage() {
     token,
     sessionId,
     gameId,
+    isNeon,
     bet,
     lines,
     currency,
@@ -228,6 +248,7 @@ export default function GamePage() {
     setError,
     setToken,
     spinCooldown,
+    reelsReady,
     navigate,
   ]);
 
@@ -308,10 +329,61 @@ export default function GamePage() {
 
   useEffect(() => {
     if (lastWinAmount <= 0) return;
-    playWinSound(bet > 0 ? lastWinAmount / bet : 1);
-  }, [lastWinAmount, bet]);
+    // Read the bet here: changing it later must not replay the win.
+    const { bet: wonBet } = useGameStore.getState();
+    const multiplier = wonBet > 0 ? lastWinAmount / wonBet : 1;
+    if (isNeon) playNeonWin(multiplier);
+    else playWinSound(multiplier);
+  }, [lastWinAmount, isNeon]);
 
-  const handleAllReelsStopped = useCallback(() => setSpinning(false), [setSpinning]);
+  useEffect(() => {
+    if (!isNeon || !reelsReady) return;
+    preloadNeonSounds(); // after the reels, so sounds never delay the first picture
+    return stopNeonSounds;
+  }, [isNeon, reelsReady]);
+
+  useEffect(() => {
+    if (!spinning) stopNeonReels();
+  }, [spinning]);
+
+  const handleClickSound = (event: MouseEvent<HTMLDivElement>) => {
+    // SPIN has its own sound.
+    if ((event.target as Element).closest('button:not(.spin-button-ready)')) playNeonClick();
+  };
+
+  // -------------------------------------------------------------------------
+  // Neon layout: measure the bars so the reels get all the space between them
+  // -------------------------------------------------------------------------
+
+  const shellRef = useRef<HTMLDivElement>(null);
+  const skipRef = useRef<(() => void) | null>(null);
+  const [turbo, setTurbo] = useState(false);
+  const [soundOn, setSoundOn] = useState(() => !isMuted());
+  const toggleSound = useCallback(() => {
+    setMuted(soundOn);
+    setSoundOn(!soundOn);
+  }, [soundOn]);
+  // Null until measured: the canvas must not be created twice while it is loading.
+  const [bars, setBars] = useState<{ safeTop: number; safeBottom: number } | null>(null);
+
+  useLayoutEffect(() => {
+    const shell = shellRef.current;
+    if (!isNeon || !shell) return;
+    const top = shell.querySelector('.hud-root')?.getBoundingClientRect().bottom ?? 0;
+    const dock = shell.querySelector('.slots-controls-dock')?.getBoundingClientRect().top;
+    setBars({ safeTop: Math.round(top), safeBottom: Math.round(size.h - (dock ?? size.h)) });
+  }, [isNeon, ready, size]);
+
+  const handleStop = useCallback(() => skipRef.current?.(), []);
+
+  const handleAllReelsStopped = useCallback(() => {
+    setSpinning(false);
+    if (!isNeon) return;
+    // STOP turns into SPIN here: a late tap on STOP must not place a new bet.
+    setSpinCooldown(true);
+    if (spinCooldownRef.current) window.clearTimeout(spinCooldownRef.current);
+    spinCooldownRef.current = window.setTimeout(() => setSpinCooldown(false), 300);
+  }, [setSpinning, isNeon]);
 
   // -------------------------------------------------------------------------
   // Navigation helpers
@@ -338,11 +410,12 @@ export default function GamePage() {
       )
         return;
       event.preventDefault();
-      handleSpin();
+      if (isNeon && spinning) handleStop();
+      else handleSpin();
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [handleSpin, payTableOpen]);
+  }, [handleSpin, handleStop, isNeon, spinning, payTableOpen]);
 
   // -------------------------------------------------------------------------
   // Error auto-dismiss
@@ -447,18 +520,43 @@ export default function GamePage() {
   }
 
   return (
-    <div className="slots-shell">
-      <SlotCanvas width={size.w} height={size.h} onAllReelsStopped={handleAllReelsStopped} />
-      <HUD onLogout={handleLogout} onHistory={handleOpenHistory} onLobby={handleBackToLobby} />
+    <div
+      ref={shellRef}
+      className={`slots-shell ${isNeon ? 'slots-shell--neon' : ''}`}
+      onClickCapture={isNeon ? handleClickSound : undefined}
+    >
+      {(!isNeon || bars) && (
+        <SlotCanvas
+          width={size.w}
+          height={size.h}
+          onAllReelsStopped={handleAllReelsStopped}
+          onReadyChange={setReelsReady}
+          neon={isNeon && bars ? { ...bars, turbo } : undefined}
+          onReelStopped={isNeon ? playNeonReelStop : undefined}
+          onSuspense={isNeon ? setNeonSuspense : undefined}
+          onSceneEnd={isNeon ? stopNeonWin : undefined}
+          skipRef={skipRef}
+        />
+      )}
+      <HUD
+        onLogout={handleLogout}
+        onHistory={handleOpenHistory}
+        onLobby={handleBackToLobby}
+        soundOn={soundOn}
+        onSoundToggle={isNeon ? toggleSound : undefined}
+      />
       <PayTable open={payTableOpen} onClose={() => setPayTableOpen(false)} />
       <div className="slots-controls-dock">
         <BetPanel
           onSpin={handleSpin}
-          spinDisabled={spinCooldown}
+          spinDisabled={spinCooldown || !reelsReady}
           onInfoClick={() => setPayTableOpen(true)}
+          onStop={isNeon ? handleStop : undefined}
+          turbo={turbo}
+          onTurboChange={isNeon ? setTurbo : undefined}
         />
       </div>
-      <WinOverlay />
+      {!isNeon && <WinOverlay />}
       {rewindOffer && !spinning && (
         <RewindModal offer={rewindOffer} onAccept={handleRewindAccept} onSkip={handleRewindSkip} />
       )}

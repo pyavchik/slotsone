@@ -35,6 +35,11 @@ class GamePage extends BasePage {
         timeoutMsg: 'Game canvas did not render',
       },
     );
+    // SPIN stays disabled until the reels can show a result.
+    await browser.waitUntil(async () => await this.isSpinButtonReady(), {
+      timeout: TEST_CONFIG.timeouts.pageLoad,
+      timeoutMsg: 'Spin button did not become ready',
+    });
   }
 
   // --- HUD ---

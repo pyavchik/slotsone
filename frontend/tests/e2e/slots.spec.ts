@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test, type BrowserContext, type Page } from '@playwright/test';
 import { stubDemoLogin } from './demoStub';
 
 const MOCK_CONFIG = {
@@ -42,6 +42,94 @@ const MOCK_CONFIG = {
   volatility: 'high',
   features: ['free_spins', 'multipliers', 'scatter'],
 };
+
+async function stubGame(
+  context: BrowserContext,
+  { win, balance }: { win: number; balance: number }
+): Promise<void> {
+  await context.route('**/api/v1/game/init', (route) =>
+    route.fulfill({
+      json: {
+        session_id: 'sess_e2e_stub',
+        game_id: (route.request().postDataJSON() as { game_id: string }).game_id,
+        config: MOCK_CONFIG,
+        balance: { amount: balance, currency: 'USD' },
+        expires_at: new Date(Date.now() + 60 * 60 * 1000).toISOString(),
+      },
+    })
+  );
+  await context.route('**/api/v1/spin', (route) => {
+    const body = route.request().postDataJSON() as { game_id: string; bet: object };
+    return route.fulfill({
+      json: {
+        spin_id: 'spin_e2e_stub',
+        session_id: 'sess_e2e_stub',
+        game_id: body.game_id,
+        balance: { amount: balance, currency: 'USD' },
+        bet: body.bet,
+        outcome: {
+          reel_matrix: [
+            ['A', 'Q', '10'],
+            ['A', 'K', 'J'],
+            ['A', 'K', 'Q'],
+            ['10', 'K', 'J'],
+            ['Q', 'J', '10'],
+          ],
+          win: { amount: win, currency: 'USD', breakdown: [] },
+          bonus_triggered: null,
+        },
+        next_state: 'base_game',
+        timestamp: Date.now(),
+      },
+    });
+  });
+  await context.route('**/api/v1/images/generate', (route) =>
+    route.fulfill({ status: 503, json: { error: 'unavailable' } })
+  );
+}
+
+interface PlayedSound {
+  seconds: number;
+  loop: boolean;
+  stopped: boolean;
+}
+
+declare global {
+  interface Window {
+    __sounds: { decoded: number; tones: number; played: PlayedSound[] };
+  }
+}
+
+/** Note every sound the page starts and stops. */
+async function recordSounds(page: Page): Promise<void> {
+  await page.addInitScript(() => {
+    window.__sounds = { decoded: 0, tones: 0, played: [] };
+    const decode = OfflineAudioContext.prototype.decodeAudioData;
+    OfflineAudioContext.prototype.decodeAudioData = async function (...args) {
+      const buffer = await decode.apply(this, args);
+      window.__sounds.decoded += 1;
+      return buffer;
+    };
+    const { start, stop } = AudioBufferSourceNode.prototype;
+    const entries = new WeakMap<AudioBufferSourceNode, PlayedSound>();
+    AudioBufferSourceNode.prototype.start = function (...args: number[]) {
+      const entry = { seconds: this.buffer?.duration ?? 0, loop: this.loop, stopped: false };
+      entries.set(this, entry);
+      window.__sounds.played.push(entry);
+      start.apply(this, args as [number]);
+    };
+    AudioBufferSourceNode.prototype.stop = function (...args: number[]) {
+      const entry = entries.get(this);
+      if (entry) entry.stopped = true;
+      stop.apply(this, args as [number]);
+    };
+    const tone = OscillatorNode.prototype.start;
+    OscillatorNode.prototype.start = function (...args: number[]) {
+      window.__sounds.tones += 1;
+      tone.apply(this, args as [number]);
+    };
+  });
+}
 
 test.describe('Slots app', { tag: ['@e2e', '@regression'] }, () => {
   test('opens from CV page via lobby and performs a spin', async ({ page, context }) => {
@@ -170,18 +258,151 @@ test.describe('Slots app', { tag: ['@e2e', '@regression'] }, () => {
     await expect(balancePanel).toContainText('USD');
 
     // A stalled renderer must not leave the next spin stuck.
-    await expect(spinButton).toBeEnabled({ timeout: 10_000 });
+    const readyButton = page.locator('.spin-button-ready');
+    await expect(readyButton).toBeVisible({ timeout: 10_000 });
     await page.evaluate(() => {
       const original = window.requestAnimationFrame;
       window.requestAnimationFrame = () => 1;
       Object.assign(window, { restoreFrames: () => (window.requestAnimationFrame = original) });
     });
     for (const expectedRequests of [2, 3]) {
-      await spinButton.click({ force: true });
+      await readyButton.click({ force: true });
       await expect.poll(() => spinRequests).toBe(expectedRequests);
-      await expect(spinButton).toBeEnabled({ timeout: 10_000 });
+      await expect(readyButton).toBeVisible({ timeout: 10_000 });
     }
     await page.evaluate(() => (window as unknown as { restoreFrames: () => void }).restoreFrames());
+  });
+
+  for (const slug of ['mega-fortune', 'book-of-dead']) {
+    test(`a spin clicked as early as possible still finishes: ${slug}`, async ({
+      page,
+      context,
+    }) => {
+      test.slow(); // software rendering is slow on busy machines; a stuck spin never recovers
+      await stubGame(context, { win: 0.2, balance: 1000 });
+      // Click in the same moment the button becomes active, before a person could.
+      await page.addInitScript(() => {
+        const timer = setInterval(() => {
+          const button = document.querySelector<HTMLButtonElement>('.spin-button-ready');
+          if (!button) return;
+          clearInterval(timer);
+          button.click();
+        }, 1);
+      });
+      await page.goto(`/slots/${slug}`);
+
+      await expect(page.getByTestId('hud-win-badge')).toBeVisible({ timeout: 40_000 });
+      await expect(page.locator('.spin-button-ready')).toBeVisible();
+    });
+  }
+
+  for (const input of ['mouse', 'keyboard'] as const) {
+    test(`holding STOP until the reels land places no second bet: ${input}`, async ({
+      page,
+      context,
+    }) => {
+      test.slow();
+      await stubGame(context, { win: 0.2, balance: 1000 });
+      // The reels cannot land before the answer, so the press below is certain to be on STOP.
+      let answer = () => {};
+      const pressed = new Promise<void>((resolve) => (answer = resolve));
+      let bets = 0;
+      await context.route('**/api/v1/spin', async (route) => {
+        bets += 1;
+        await pressed;
+        await route.fallback();
+      });
+      await page.goto('/slots/mega-fortune');
+      await page.locator('.spin-button-ready').click();
+
+      const stop = page.locator('.spin-button-stop');
+      await stop.hover();
+      await stop.focus();
+      if (input === 'mouse') await page.mouse.down();
+      else await page.keyboard.down('Space');
+      await expect(stop).toHaveText('STOP');
+      answer();
+
+      const ready = page.locator('.spin-button-ready');
+      await expect(ready).toBeVisible({ timeout: 40_000 });
+      if (input === 'mouse') await page.mouse.up();
+      else await page.keyboard.up('Space');
+      await page.waitForTimeout(300); // give a wrong bet time to be sent
+      expect(bets).toBe(1);
+
+      // A normal click still works afterwards.
+      await ready.click();
+      await expect.poll(() => bets).toBe(2);
+    });
+  }
+
+  test('the win amount never overlaps the balance or the top buttons', async ({
+    page,
+    context,
+  }) => {
+    await stubGame(context, { win: 1234.5, balance: 10_000 });
+    await page.setViewportSize({ width: 375, height: 740 });
+    await page.goto('/slots/mega-fortune');
+    await page.locator('.spin-button-ready').click();
+    const badge = page.getByTestId('hud-win-badge');
+    await expect(badge).toContainText('+1234.50', { timeout: 15_000 });
+
+    for (const width of [320, 375, 412, 480, 600, 720, 721, 768, 1280]) {
+      await page.setViewportSize({ width, height: 740 });
+      const overlaps = await page.evaluate(() => {
+        const box = (selector: string) => document.querySelector(selector)!.getBoundingClientRect();
+        const win = box('[data-testid="hud-win-badge"]');
+        return ['.hud-card-left', '.hud-actions'].filter((selector) => {
+          const other = box(selector);
+          return (
+            win.left < other.right &&
+            other.left < win.right &&
+            win.top < other.bottom &&
+            other.top < win.bottom
+          );
+        });
+      });
+      expect(overlaps, `overlaps at ${width}px`).toEqual([]);
+    }
+  });
+
+  test('win sounds stop on skip and never replay when the bet changes', async ({
+    page,
+    context,
+  }) => {
+    test.slow();
+    await stubGame(context, { win: 12, balance: 1000 });
+    await recordSounds(page);
+    await page.goto('/slots/mega-fortune');
+    await page.waitForFunction(() => window.__sounds.decoded === 21);
+    await page.locator('.spin-button-ready').click();
+    await expect(page.getByTestId('hud-win-badge')).toBeVisible({ timeout: 40_000 });
+
+    const sounds = () => page.evaluate(() => window.__sounds.played);
+    const wins = async () => (await sounds()).filter((s) => s.seconds > 3.5 && s.seconds < 3.8);
+    await expect.poll(async () => (await wins()).length).toBe(1);
+    const reels = (await sounds()).filter((s) => s.loop && s.seconds === 1);
+    expect(reels).toHaveLength(1);
+    expect(reels[0]!.stopped).toBe(true);
+
+    await page.locator('canvas').click({ position: { x: 300, y: 300 } }); // skip the celebration
+    await expect.poll(async () => (await wins())[0]!.stopped).toBe(true);
+
+    await page.getByRole('button', { name: 'Increase bet' }).click();
+    await page.waitForTimeout(300);
+    expect(await wins()).toHaveLength(1);
+    expect((await sounds()).at(-1)!.seconds).toBeLessThan(0.2); // only the button click
+  });
+
+  test('synthesised sounds play when the files do not load', async ({ page, context }) => {
+    test.slow();
+    await stubGame(context, { win: 0.2, balance: 1000 });
+    await context.route('**/sounds/**', (route) => route.abort());
+    await recordSounds(page);
+    await page.goto('/slots/mega-fortune');
+    await page.locator('.spin-button-ready').click();
+    await expect(page.getByTestId('hud-win-badge')).toBeVisible({ timeout: 40_000 });
+    expect(await page.evaluate(() => window.__sounds.tones)).toBeGreaterThan(5);
   });
 
   test('renders reel grid without waiting for slow symbol image downloads', async ({

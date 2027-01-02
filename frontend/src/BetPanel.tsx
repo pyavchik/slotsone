@@ -1,4 +1,4 @@
-import { useMemo } from 'react';
+import { useMemo, useRef } from 'react';
 import { useGameStore } from './store';
 import './betPanel.css';
 
@@ -6,10 +6,18 @@ export function BetPanel({
   onSpin,
   spinDisabled = false,
   onInfoClick,
+  onStop,
+  turbo = false,
+  onTurboChange,
 }: {
   onSpin: () => void;
   spinDisabled?: boolean;
   onInfoClick?: () => void;
+  /** When set, the spin button stops the reels early during a spin. */
+  onStop?: () => void;
+  turbo?: boolean;
+  /** When set, the turbo toggle is shown. */
+  onTurboChange?: (turbo: boolean) => void;
 }) {
   const bet = useGameStore((s) => s.bet);
   const setBet = useGameStore((s) => s.setBet);
@@ -28,6 +36,21 @@ export function BetPanel({
   const canLineDecrease = lines > minLines;
   const canLineIncrease = lines < maxLines;
   const canSpin = !spinning && balance >= bet && !spinDisabled;
+
+  const canStop = spinning && onStop !== undefined;
+
+  // The button changes meaning while it is held. A press keeps the meaning it started with,
+  // so holding STOP until the reels land never places a bet.
+  // Do not clear it on blur: the browser blurs the button when the cooldown disables it.
+  const action = canStop ? 'stop' : canSpin ? 'spin' : 'none';
+  const pressedRef = useRef<typeof action | null>(null);
+  const handleClick = () => {
+    const pressed = pressedRef.current ?? action; // null: a click without a press
+    pressedRef.current = null;
+    if (pressed !== action) return;
+    if (action === 'stop') onStop?.();
+    else if (action === 'spin') onSpin();
+  };
 
   const lineBet = lines > 0 ? bet / lines : 0;
   const balanceAfter = Math.max(0, balance - bet);
@@ -107,15 +130,35 @@ export function BetPanel({
           </span>
         </div>
 
+        {onTurboChange && (
+          <button
+            type="button"
+            className="bet-turbo-btn"
+            aria-label="Turbo mode"
+            aria-pressed={turbo}
+            onClick={() => onTurboChange(!turbo)}
+          >
+            ⚡
+          </button>
+        )}
+
         <div className="bet-spin-wrap">
           <button
             type="button"
-            onClick={onSpin}
-            disabled={!canSpin}
-            className={`spin-button ${canSpin ? 'spin-button-ready' : ''}`}
-            aria-label="Spin reels"
+            onPointerDown={() => {
+              pressedRef.current = action;
+            }}
+            onKeyDown={(event) => {
+              if (!event.repeat) pressedRef.current = action;
+              // A held Enter would click again and again.
+              else if (event.key === 'Enter') event.preventDefault();
+            }}
+            onClick={handleClick}
+            disabled={!canSpin && !canStop}
+            className={`spin-button ${canSpin ? 'spin-button-ready' : ''} ${canStop ? 'spin-button-stop' : ''}`}
+            aria-label={canStop ? 'Stop reels' : 'Spin reels'}
           >
-            {spinning ? 'SPINNING…' : 'SPIN'}
+            {canStop ? 'STOP' : spinning ? 'SPINNING…' : 'SPIN'}
           </button>
           <span className="bet-after">
             After spin: {balanceAfter.toFixed(2)} {currency}

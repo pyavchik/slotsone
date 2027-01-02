@@ -124,6 +124,8 @@ test.describe('Visual Regression — Desktop (1280x720)', { tag: ['@visual', '@r
     await page.waitForTimeout(500);
 
     // Screenshot HUD area only (canvas is non-deterministic)
+    // The bar is translucent, so the animated canvas behind it must be hidden too.
+    await page.addStyleTag({ content: 'canvas { visibility: hidden !important; }' });
     const hud = page.getByTestId('hud-balance').locator('..');
     if (await hud.isVisible()) {
       await expect(hud).toHaveScreenshot('desktop-game-hud.png', {
