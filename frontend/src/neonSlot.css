@@ -1,0 +1,324 @@
+/* Slim bars for the neon renderer: nothing may cover the reels. */
+
+.slots-shell--neon {
+  background: #06051a;
+}
+
+.slots-shell--neon::before,
+.slots-shell--neon::after {
+  display: none;
+}
+
+.slots-shell--neon .hud-root {
+  top: env(safe-area-inset-top);
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  gap: 8px;
+  height: 56px;
+  padding: 0 clamp(10px, 2vw, 24px);
+  background: linear-gradient(180deg, rgba(5, 3, 18, 0.9), rgba(5, 3, 18, 0));
+}
+
+.slots-shell--neon .hud-card {
+  flex-direction: row;
+  align-items: baseline;
+  gap: 8px;
+  width: auto;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  box-shadow: none;
+  backdrop-filter: none;
+}
+
+.slots-shell--neon .hud-card-left {
+  order: 1;
+  justify-self: start;
+}
+
+.slots-shell--neon .hud-center {
+  order: 2;
+  flex-direction: row;
+}
+
+.slots-shell--neon .hud-card-right {
+  order: 3;
+  justify-self: end;
+}
+
+/* The bet is already shown in the control bar. */
+.slots-shell--neon .hud-card-right > :not(.hud-actions),
+.slots-shell--neon .hud-subtext {
+  display: none;
+}
+
+.slots-shell--neon .hud-value-main {
+  font-size: clamp(20px, 2.4vw, 28px);
+  white-space: nowrap;
+}
+
+.slots-shell--neon .hud-actions {
+  margin: 0;
+}
+
+.slots-shell--neon .hud-action-btn {
+  min-height: 32px;
+  padding: 0 12px;
+  border-color: rgba(139, 92, 255, 0.55);
+  color: #ddd6ff;
+}
+
+.slots-shell--neon .hud-win-badge,
+.slots-shell--neon .hud-nowin-badge {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  min-width: 0;
+  padding: 7px 16px;
+  border: 1px solid rgba(255, 210, 74, 0.7);
+  border-radius: 999px;
+  background: rgba(40, 20, 4, 0.7);
+  box-shadow: 0 0 22px rgba(255, 190, 60, 0.45);
+  white-space: nowrap;
+}
+
+.slots-shell--neon .hud-win-label {
+  color: #ffe9a8;
+}
+
+.slots-shell--neon .hud-win-value {
+  margin: 0;
+  font-size: 26px;
+  color: #ffd24a;
+}
+
+.slots-shell--neon .hud-nowin-badge {
+  border-color: rgba(139, 92, 255, 0.35);
+  background: rgba(18, 12, 44, 0.7);
+  box-shadow: none;
+  color: rgba(221, 214, 255, 0.75);
+  font-size: 13px;
+}
+
+/* --- Control bar --- */
+
+.slots-shell--neon .slots-controls-dock {
+  bottom: calc(10px + env(safe-area-inset-bottom));
+  padding: 0 10px;
+}
+
+.slots-shell--neon .bet-panel {
+  display: flex;
+  justify-content: center;
+  width: min(820px, 100%);
+  padding: 8px;
+  border: 1px solid rgba(139, 92, 255, 0.4);
+  border-radius: 20px;
+  background: rgba(12, 8, 34, 0.82);
+  box-shadow:
+    0 0 30px rgba(139, 92, 255, 0.22),
+    inset 0 1px 0 rgba(255, 255, 255, 0.08);
+}
+
+.slots-shell--neon .bet-main-grid {
+  flex: 1;
+  display: grid;
+  grid-template-columns: 48px 1fr 1fr 48px minmax(150px, 1.5fr);
+  gap: 8px;
+}
+
+.slots-shell--neon .bet-info-btn,
+.slots-shell--neon .bet-turbo-btn {
+  grid-row: auto;
+  width: 48px;
+  min-height: 48px;
+  border: 1px solid rgba(139, 92, 255, 0.45);
+  border-radius: 14px;
+  background: rgba(30, 20, 74, 0.6);
+  color: #ddd6ff;
+  font-size: 20px;
+  cursor: pointer;
+}
+
+.slots-shell--neon .bet-turbo-btn[aria-pressed='true'] {
+  border-color: #ffd24a;
+  color: #ffd24a;
+  box-shadow: 0 0 16px rgba(255, 210, 74, 0.45);
+}
+
+.slots-shell--neon .bet-segment {
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 8px;
+  border: 0;
+  border-radius: 14px;
+  background: rgba(30, 20, 74, 0.45);
+}
+
+.slots-shell--neon .bet-segment-label {
+  color: rgba(221, 214, 255, 0.7);
+}
+
+.slots-shell--neon .bet-adjust {
+  border-color: rgba(139, 92, 255, 0.45);
+  background: rgba(30, 20, 74, 0.8);
+}
+
+.slots-shell--neon .bet-meta,
+.slots-shell--neon .bet-after,
+.slots-shell--neon .bet-quick-row {
+  display: none;
+}
+
+.slots-shell--neon .bet-spin-wrap {
+  grid-column: auto;
+  padding: 0;
+  border: 0;
+  background: none;
+}
+
+.slots-shell--neon .spin-button {
+  min-height: 48px;
+  border-radius: 14px;
+  color: #fff;
+  background: linear-gradient(100deg, #7a3cff 0%, #ff2fb9 100%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.45),
+    0 0 26px rgba(255, 47, 185, 0.5);
+  animation: none;
+}
+
+.slots-shell--neon .spin-button:active:enabled {
+  transform: scale(0.97);
+}
+
+.slots-shell--neon .spin-button-stop {
+  background: linear-gradient(100deg, #2b1c66, #4c2a86);
+  box-shadow: inset 0 0 0 1px rgba(139, 92, 255, 0.7);
+}
+
+@media (max-width: 720px) {
+  /* The win gets its own row. It is always reserved, so the reels never jump or get covered. */
+  .slots-shell--neon .hud-root {
+    grid-template-columns: 1fr auto;
+    grid-template-rows: 56px 40px;
+    gap: 0 8px;
+    height: 96px;
+  }
+
+  .slots-shell--neon .hud-card-right {
+    order: 2;
+  }
+
+  .slots-shell--neon .hud-center {
+    order: 3;
+    grid-column: 1 / -1;
+  }
+
+  .slots-shell--neon .hud-win-badge,
+  .slots-shell--neon .hud-nowin-badge {
+    padding: 3px 16px;
+  }
+
+  .slots-shell--neon .bet-main-grid {
+    grid-template-columns: 44px 1fr 1fr 44px;
+  }
+
+  .slots-shell--neon .bet-info-btn,
+  .slots-shell--neon .bet-turbo-btn {
+    width: 44px;
+    min-height: 44px;
+  }
+
+  .slots-shell--neon .bet-segment {
+    flex-direction: column;
+    justify-content: center;
+    gap: 2px;
+    padding: 4px;
+  }
+
+  .slots-shell--neon .bet-spin-wrap {
+    grid-column: 1 / -1;
+  }
+
+  .slots-shell--neon .spin-button {
+    min-height: 58px;
+  }
+
+  .slots-shell--neon .hud-micro-label {
+    display: none;
+  }
+
+  .slots-shell--neon .hud-action-btn {
+    padding: 0 8px;
+  }
+}
+
+/* Small phones held sideways: one row of controls leaves the height to the reels. */
+@media (min-width: 560px) and (max-width: 720px) and (max-height: 480px) {
+  .slots-shell--neon .bet-main-grid {
+    grid-template-columns: 44px 1fr 1fr 44px minmax(120px, 1.3fr);
+  }
+
+  .slots-shell--neon .bet-spin-wrap {
+    grid-column: auto;
+  }
+
+  .slots-shell--neon .spin-button {
+    min-height: 48px;
+  }
+}
+
+@media (max-width: 400px) {
+  .slots-shell--neon .bet-main-grid {
+    grid-template-columns: 38px minmax(0, 1fr) minmax(0, 1fr) 38px;
+    gap: 6px;
+  }
+
+  .slots-shell--neon .bet-info-btn,
+  .slots-shell--neon .bet-turbo-btn {
+    width: 38px;
+  }
+
+  .slots-shell--neon .bet-segment {
+    padding: 4px 0;
+  }
+}
+
+@media (max-width: 350px) {
+  .slots-shell--neon .bet-main-grid {
+    grid-template-columns: 32px minmax(0, 1fr) minmax(0, 1fr) 32px;
+    gap: 5px;
+  }
+
+  .slots-shell--neon .bet-info-btn,
+  .slots-shell--neon .bet-turbo-btn {
+    width: 32px;
+  }
+
+  .slots-shell--neon .bet-adjust {
+    width: 28px;
+    min-width: 0;
+  }
+
+  .slots-shell--neon .bet-stepper,
+  .slots-shell--neon .bet-value {
+    min-width: 0;
+    gap: 2px;
+    font-size: 17px;
+  }
+
+  .slots-shell--neon .hud-value-main {
+    font-size: 17px;
+  }
+
+  .slots-shell--neon .hud-actions {
+    gap: 3px;
+  }
+
+  .slots-shell--neon .hud-action-btn {
+    padding: 0 6px;
+  }
+}

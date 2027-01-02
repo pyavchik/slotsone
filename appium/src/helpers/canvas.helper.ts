@@ -40,6 +40,29 @@ export async function isCanvasRendered(): Promise<boolean> {
 }
 
 /**
+ * Read back what the reels canvas shows. `colors` counts distinct colors on a coarse grid:
+ * a blank or lost canvas has one, painted reels have many. The rest explains a failure.
+ */
+export async function readCanvasPaint() {
+  return browser.execute(() => {
+    const canvas = document.querySelector('canvas');
+    if (!canvas) return { colors: 0, contextLost: null, renderer: 'no canvas' };
+    const copy = document.createElement('canvas');
+    copy.width = copy.height = 64;
+    const ctx = copy.getContext('2d')!;
+    ctx.drawImage(canvas, 0, 0, 64, 64);
+    const pixels = new Uint32Array(ctx.getImageData(0, 0, 64, 64).data.buffer);
+    const gl = canvas.getContext('webgl2');
+    const info = gl?.getExtension('WEBGL_debug_renderer_info');
+    return {
+      colors: new Set(pixels).size,
+      contextLost: gl ? gl.isContextLost() : null,
+      renderer: gl && info ? String(gl.getParameter(info.UNMASKED_RENDERER_WEBGL)) : 'unknown',
+    };
+  });
+}
+
+/**
  * Wait for the render_game_to_text bridge to become available.
  */
 export async function waitForCanvasBridge(timeoutMs = 15000): Promise<void> {

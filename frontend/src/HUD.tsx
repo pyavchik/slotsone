@@ -6,9 +6,12 @@ interface HUDProps {
   onLogout?: () => void;
   onHistory?: () => void;
   onLobby?: () => void;
+  soundOn?: boolean;
+  /** When set, the sound toggle is shown. */
+  onSoundToggle?: () => void;
 }
 
-export function HUD({ onLogout, onHistory, onLobby }: HUDProps) {
+export function HUD({ onLogout, onHistory, onLobby, soundOn, onSoundToggle }: HUDProps) {
   const balance = useGameStore((s) => s.balance);
   const bet = useGameStore((s) => s.bet);
   const lines = useGameStore((s) => s.lines);
@@ -40,7 +43,8 @@ export function HUD({ onLogout, onHistory, onLobby }: HUDProps) {
     const duration = 420;
 
     const tick = (now: number) => {
-      const t = Math.min(1, (now - start) / duration);
+      // A frame can be stamped slightly before `start`; never count from below zero.
+      const t = Math.min(1, Math.max(0, (now - start) / duration));
       const eased = 1 - (1 - t) ** 3;
       setDisplayBalance(from + (to - from) * eased);
       if (t < 1) {
@@ -65,7 +69,8 @@ export function HUD({ onLogout, onHistory, onLobby }: HUDProps) {
     const duration = 520;
 
     const tick = (now: number) => {
-      const t = Math.min(1, (now - start) / duration);
+      // A frame can be stamped slightly before `start`; never count from below zero.
+      const t = Math.min(1, Math.max(0, (now - start) / duration));
       const eased = 1 - (1 - t) ** 3;
       setDisplayWin(lastWinAmount * eased);
       if (t < 1) {
@@ -138,6 +143,17 @@ export function HUD({ onLogout, onHistory, onLobby }: HUDProps) {
           {lines} lines • {lineBet.toFixed(2)} / line
         </span>
         <div className="hud-actions">
+          {onSoundToggle && (
+            <button
+              type="button"
+              className="hud-action-btn"
+              onClick={onSoundToggle}
+              aria-label="Sound"
+              aria-pressed={soundOn}
+            >
+              {soundOn ? '🔊' : '🔇'}
+            </button>
+          )}
           {onLobby && (
             <button
               type="button"

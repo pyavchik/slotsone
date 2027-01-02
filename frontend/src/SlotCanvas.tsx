@@ -1,11 +1,21 @@
-import { useRef, useEffect, useMemo, useState } from 'react';
+import { useRef, useEffect, useMemo, useState, type MutableRefObject } from 'react';
 import { ReelGrid } from './reel/PixiReelGrid';
+import { NeonReelGrid } from './reel/NeonReelGrid';
 import { useGameStore } from './store';
 
 interface SlotCanvasProps {
   width: number;
   height: number;
   onAllReelsStopped?: () => void;
+  /** Spins must wait for this: the renderer cannot show an outcome before it is ready. */
+  onReadyChange?: (ready: boolean) => void;
+  /** Use the neon renderer. The space taken by the bars is measured by the page. */
+  neon?: { safeTop: number; safeBottom: number; turbo: boolean };
+  onReelStopped?: (reel: number, scatters?: number) => void;
+  onSuspense?: (active: boolean) => void;
+  onSceneEnd?: () => void;
+  /** Receives the function that stops the reels early or ends a celebration. */
+  skipRef?: MutableRefObject<(() => void) | null>;
 }
 
 declare global {
@@ -15,9 +25,19 @@ declare global {
   }
 }
 
-export function SlotCanvas({ width, height, onAllReelsStopped }: SlotCanvasProps) {
+export function SlotCanvas({
+  width,
+  height,
+  onAllReelsStopped,
+  onReadyChange,
+  neon,
+  onReelStopped,
+  onSuspense,
+  onSceneEnd,
+  skipRef,
+}: SlotCanvasProps) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
-  const gridRef = useRef<ReelGrid | null>(null);
+  const gridRef = useRef<ReelGrid | NeonReelGrid | null>(null);
   const [pixiError, setPixiError] = useState<string | null>(null);
   const [gridReady, setGridReady] = useState(false);
   const [symbolsReady, setSymbolsReady] = useState(false);
@@ -33,82 +53,120 @@ export function SlotCanvas({ width, height, onAllReelsStopped }: SlotCanvasProps
   const currency = useGameStore((s) => s.currency);
   const lineDefs = useMemo(() => config?.line_defs ?? [], [config?.line_defs]);
 
+  const isNeon = neon !== undefined;
+  const neonTop = neon?.safeTop ?? 0;
+  const neonBottom = neon?.safeBottom ?? 0;
   const safeArea = useMemo(() => {
+    if (isNeon) {
+      return { safeTop: neonTop, safeBottom: neonBottom, safeLeft: 8, safeRight: 8 };
+    }
     const safeTop = Math.round(Math.min(120, Math.max(72, height * 0.13)));
     const safeBottom = Math.round(Math.min(210, Math.max(130, height * 0.22)));
     const side = Math.round(Math.min(36, Math.max(14, width * 0.03)));
     return { safeTop, safeBottom, safeLeft: side, safeRight: side };
-  }, [width, height]);
+  }, [width, height, isNeon, neonTop, neonBottom]);
 
-  const hasCreatedRef = useRef(false);
+  // The renderer is created once; it always reads the newest callbacks and size from here.
+  const latestRef = useRef({
+    onAllReelsStopped,
+    onReelStopped,
+    onSuspense,
+    onSceneEnd,
+    resize: () => {},
+  });
+  useEffect(() => {
+    latestRef.current = {
+      onAllReelsStopped,
+      onReelStopped,
+      onSuspense,
+      onSceneEnd,
+      resize: () => {
+        gridRef.current?.setLineDefs(lineDefs);
+        gridRef.current?.resize(width, height, safeArea);
+      },
+    };
+  }, [width, height, lineDefs, safeArea, onAllReelsStopped, onReelStopped, onSuspense, onSceneEnd]);
+
+  const creatingRef = useRef(false);
+  const mountedRef = useRef(true);
   useEffect(() => {
     const canvas = canvasRef.current;
     if (!canvas || width < 1 || height < 1) return;
 
     if (gridRef.current) {
-      gridRef.current.setLineDefs(lineDefs);
-      gridRef.current.resize(width, height, safeArea);
-      setGridReady(true);
+      latestRef.current.resize();
       return;
     }
+    // A second renderer on the same canvas would kill the first one's WebGL context,
+    // so a resize during loading waits and is applied when the renderer is ready.
+    if (creatingRef.current) return;
+    creatingRef.current = true;
 
-    if (hasCreatedRef.current) return;
-    hasCreatedRef.current = true;
-    setGridReady(false);
-    setSymbolsReady(false);
-
-    let cancelled = false;
-    ReelGrid.create(canvas, {
+    const Renderer = isNeon ? NeonReelGrid : ReelGrid;
+    Renderer.create(canvas, {
       width,
       height,
       lineDefs,
       idleMatrix: idleMatrix ?? undefined,
       ...safeArea,
-      onAllStopped: () => onAllReelsStopped?.(),
+      onAllStopped: () => latestRef.current.onAllReelsStopped?.(),
+      onReelStopped: (reel, scatters) => latestRef.current.onReelStopped?.(reel, scatters),
+      onSuspense: (active) => latestRef.current.onSuspense?.(active),
+      onSceneEnd: () => latestRef.current.onSceneEnd?.(),
       onAssetsReady: () => {
-        if (!cancelled) {
-          setSymbolsReady(true);
-        }
+        if (mountedRef.current) setSymbolsReady(true);
       },
     })
       .then((grid) => {
-        if (cancelled) {
+        if (!mountedRef.current) {
           grid.destroy();
-          hasCreatedRef.current = false;
           return;
         }
-
         gridRef.current = grid;
+        latestRef.current.resize();
         setGridReady(true);
         setPixiError(null);
       })
       .catch((error) => {
-        if (!cancelled) {
+        if (mountedRef.current) {
           setPixiError(error?.message ?? 'Failed to initialize reel renderer.');
-          setGridReady(false);
-          setSymbolsReady(false);
-          hasCreatedRef.current = false;
         }
+      })
+      .finally(() => {
+        creatingRef.current = false;
       });
-
-    return () => {
-      cancelled = true;
-      if (!gridRef.current) {
-        hasCreatedRef.current = false;
-      }
-    };
-  }, [width, height, lineDefs, safeArea, onAllReelsStopped, idleMatrix]);
+  }, [width, height, lineDefs, safeArea, idleMatrix, isNeon]);
 
   useEffect(() => {
+    mountedRef.current = true;
     return () => {
-      if (gridRef.current) {
-        gridRef.current.destroy();
-        gridRef.current = null;
-      }
-      setGridReady(false);
-      setSymbolsReady(false);
+      mountedRef.current = false;
+      gridRef.current?.destroy();
+      gridRef.current = null;
     };
   }, []);
+
+  useEffect(() => {
+    if (!gridReady) return;
+    onReadyChange?.(true);
+    return () => onReadyChange?.(false);
+  }, [gridReady, onReadyChange]);
+
+  const turbo = neon?.turbo ?? false;
+  useEffect(() => {
+    const grid = gridRef.current;
+    if (!(grid instanceof NeonReelGrid)) return;
+    grid.turbo = turbo;
+    if (skipRef) skipRef.current = () => grid.skip();
+  }, [turbo, gridReady, skipRef]);
+
+  // Neon reels move on click; they settle again if the request fails.
+  useEffect(() => {
+    const grid = gridRef.current;
+    if (!(grid instanceof NeonReelGrid)) return;
+    if (spinning) grid.startSpin();
+    else grid.cancelSpin();
+  }, [spinning, gridReady]);
 
   useEffect(() => {
     if (!lastOutcome || !spinning) return;
@@ -132,8 +190,16 @@ export function SlotCanvas({ width, height, onAllReelsStopped }: SlotCanvasProps
         payout: item.payout,
       }));
 
-    gridRef.current?.spinThenStop(lastOutcome.reel_matrix, winningLines);
-  }, [lastOutcome, spinning]);
+    const grid = gridRef.current;
+    if (grid instanceof NeonReelGrid) {
+      grid.spinThenStop(lastOutcome.reel_matrix, winningLines, {
+        amount: lastOutcome.win.amount,
+        bet: useGameStore.getState().bet,
+      });
+    } else {
+      grid?.spinThenStop(lastOutcome.reel_matrix, winningLines);
+    }
+  }, [lastOutcome, spinning, gridReady]);
 
   useEffect(() => {
     if (!lastOutcome) return;
@@ -231,6 +297,7 @@ export function SlotCanvas({ width, height, onAllReelsStopped }: SlotCanvasProps
         ref={canvasRef}
         width={width}
         height={height}
+        onPointerDown={() => skipRef?.current?.()}
         role="img"
         aria-label={ariaLabel}
         style={{
